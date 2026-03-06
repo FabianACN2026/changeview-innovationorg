@@ -1,0 +1,1607 @@
+:host {
+    display: block;
+}
+
+.lmv {
+    --abn-ink: #111216;
+    --abn-ink-soft: #3a3d46;
+    --abn-border: #E6E8EB;
+    --abn-muted: #F6F7F9;
+    --abn-green: #00694A;
+    --abn-yellow: #FFC845;
+
+    --gap-1: 0.5rem;
+    --gap-2: 0.75rem;
+    --gap-3: 1rem;
+    --gap-4: 1.5rem;
+    --radius: 0.9rem;
+
+    /* Single source of truth for indent from the spine */
+    --col-indent: 0.75rem;
+
+    /* ========================================
+       UNIFIED DESIGN TOKENS FOR CONSISTENCY
+       ======================================== */
+
+    /* Card & Container Styling */
+    --card-bg: #ffffff;
+    --card-border: 1px solid var(--abn-border);
+    --card-radius: 0.75rem;
+    --card-padding: var(--gap-3);
+    --card-shadow: 0 10px 26px rgba(17, 18, 22, 0.06);
+
+    /* Subrecord Cards (Level 1/2 child records, Limits, Sub-Limits) */
+    --subrecord-bg: #fdfdfd;
+    --subrecord-border: 1px solid var(--abn-border);
+    --subrecord-radius: 0.5rem;
+    --subrecord-padding: 0.6rem 0.75rem;
+    --subrecord-margin: 0 0 0.5rem 0;
+
+    /* Nested Children (Level 3/4, deeply nested items) */
+    --nested-bg: #fafafa;
+    --nested-border: 1px solid var(--abn-border);
+    --nested-radius: 0.4rem;
+    --nested-padding: 0.5rem 0.6rem;
+
+    /* Typography - Field Labels */
+    --label-size: 0.75rem;
+    --label-weight: 500;
+    --label-color: var(--abn-ink-soft);
+
+    /* Typography - Field Values */
+    --value-size: 0.75rem;
+    --value-weight: 400;
+    --value-color: var(--abn-ink);
+
+    /* Typography - Section Headers */
+    --section-header-size: 0.7rem;
+    --section-header-weight: 600;
+    --section-header-spacing: 0.12em;
+    --section-header-color: var(--abn-ink-soft);
+
+    /* Typography - Column Headers */
+    --col-header-size: 0.7rem;
+    --col-header-weight: 600;
+    --col-header-spacing: 0.12em;
+    --col-header-color: var(--abn-ink-soft);
+
+    /* Spacing */
+    --section-spacing: 1.25rem;
+    --field-row-spacing: 0.4rem;
+    --nested-indent: 0.75rem;
+
+    /* Interactive States */
+    --hover-bg: #f8f9fa;
+    --hover-transition: background-color 120ms ease;
+
+    /* Changed/Highlighted States */
+    --changed-weight: 600;
+    --changed-color: var(--abn-ink);
+
+    /* Spine Colors */
+    --spine-proposed: rgba(0, 105, 74, 0.35);
+    --spine-existing: rgba(255, 200, 69, 0.35);
+    --spine-pp: rgba(1, 118, 211, 0.35);
+    --spine-width: 2px;
+
+    padding: var(--gap-3);
+    background-color: #ffffff;
+    color: var(--abn-ink);
+    font-size: 0.85rem;
+}
+
+/* ============================
+   HEADER
+   ============================ */
+.lmv__topbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: var(--gap-3);
+    /* slightly more breathing room before the grid */
+    margin-bottom: 0.85rem;
+    padding-bottom: var(--gap-2);
+    border-bottom: 1px solid var(--abn-border);
+}
+
+.lmv__title {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+}
+
+.lmv__eyebrow {
+    font-size: 0.7rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--abn-ink-soft);
+}
+
+.lmv__heading {
+    margin: 0;
+    font-size: 1.1rem;
+    font-weight: 600;
+}
+
+.lmv__subtitle {
+    margin: 0;
+    font-size: 0.8rem;
+    color: var(--abn-ink-soft);
+}
+
+/* Meta row: Last sync on left, Actions dropdown on right */
+.lmv__meta-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 4px;
+    gap: 1rem;
+}
+
+/* Subtitle meta line under "Side-by-side ..." */
+.lmv__meta {
+    margin: 0;
+    font-size: 0.8rem;
+    color: #8c8f99;
+}
+
+/* ============================
+   ACTIONS / BUTTONS
+   ============================ */
+.lmv__actions {
+    display: flex;
+    gap: 0.75rem;
+    align-items: center;
+}
+
+.lmv__btn-wrap {
+    width: 170px; /* keeps both buttons same width */
+    display: flex;
+    justify-content: flex-end;
+}
+
+/* Button micro-interactions */
+.lmv__btn-wrap .slds-button {
+    width: 100%;
+    border-radius: 999px;
+    transition:
+        transform 120ms ease-out,
+        box-shadow 120ms ease-out,
+        background-color 120ms ease-out,
+        border-color 120ms ease-out;
+    box-shadow: 0 0 0 0 rgba(0,0,0,0);
+}
+
+/* Primary (brand) button slightly stronger text */
+.lmv__btn-wrap--primary .slds-button_brand {
+    font-weight: 600;
+}
+
+/* Subtle hover / focus for both buttons */
+.lmv__actions lightning-button .slds-button:not([disabled]):hover {
+    transform: translateY(-1px);
+    box-shadow: 0 8px 16px rgba(15, 17, 33, 0.12);
+}
+
+.lmv__actions lightning-button .slds-button:not([disabled]):focus-visible {
+    transform: translateY(-1px);
+    box-shadow: 0 0 0 1px rgba(0, 105, 74, 0.7),
+                0 8px 16px rgba(15, 17, 33, 0.12);
+}
+
+/* While busy: keep cursor default and avoid hover lift */
+.lmv__actions lightning-button .slds-button[disabled] {
+    transform: none !important;
+    box-shadow: none !important;
+    cursor: default;
+}
+
+/* =========================
+   GLOBAL LOADING BAR
+   ========================= */
+.lmv__progress {
+    margin-top: 0.6rem;
+    margin-bottom: 0.4rem;
+    opacity: 1;
+    transform: translateY(0);
+    transition: opacity 160ms ease-out, transform 160ms ease-out;
+}
+
+.lmv__progress-track {
+    position: relative;
+    width: 100%;
+    height: 5px; /* slightly more prominent */
+    border-radius: 999px;
+    overflow: hidden;
+    background: rgba(17, 18, 22, 0.08); /* stronger but still subtle */
+}
+
+.lmv__progress-indicator {
+    position: absolute;
+    inset: 0;
+    width: 35%;
+    border-radius: inherit;
+    background: linear-gradient(
+        90deg,
+        rgba(0, 105, 74, 0.18),
+        rgba(0, 105, 74, 0.85),
+        rgba(0, 105, 74, 0.18)
+    );
+    animation: lmv-progress-shimmer 1.4s infinite ease-in-out;
+}
+
+@keyframes lmv-progress-shimmer {
+    0% {
+        transform: translateX(-120%);
+        opacity: 0.7;
+    }
+    40% {
+        transform: translateX(0%);
+        opacity: 1;
+    }
+    80% {
+        transform: translateX(140%);
+        opacity: 0.9;
+    }
+    100% {
+        transform: translateX(180%);
+        opacity: 0.7;
+    }
+}
+
+/* ============================
+   STATES / EMPTY
+   ============================ */
+.lmv__state {
+    border-radius: var(--radius);
+    border: 1px solid var(--abn-border);
+    background-color: var(--abn-muted);
+    padding: var(--gap-2);
+    font-size: 0.8rem;
+    margin-bottom: var(--gap-3);
+}
+
+.lmv__state--error {
+    border-color: #f29b9b;
+    background-color: #fff4f4;
+}
+
+.lmv__state-sub {
+    margin-top: 0.25rem;
+    color: var(--abn-ink-soft);
+}
+
+/* ============================
+   GRID + CARDS
+   ============================ */
+.lmv__grid {
+    display: flex;
+    flex-direction: column;
+    gap: var(--gap-3);
+    /* more breathing room after header before first card */
+    margin-top: 0.35rem;
+}
+
+/* Card with fade-in animation */
+.lmv-card {
+    border-radius: var(--card-radius);
+    border: var(--card-border);
+    background: var(--card-bg);
+    box-shadow: var(--card-shadow);
+    padding: var(--card-padding);
+
+    opacity: 0;
+    transform: translateY(6px);
+    animation: lmv-card-in 220ms ease-out forwards;
+}
+
+@keyframes lmv-card-in {
+    from {
+        opacity: 0;
+        transform: translateY(10px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.lmv-card__body {
+    overflow-x: auto;
+}
+
+/* ============================
+   SECTION TITLES
+   ============================ */
+.lmv-section-title,
+.lmv-subsection__title {
+    font-size: var(--section-header-size);
+    letter-spacing: var(--section-header-spacing);
+    font-weight: var(--section-header-weight);
+    text-transform: uppercase;
+    color: var(--section-header-color);
+    margin-bottom: 0.5rem;
+}
+
+/* ============================
+   Instruction Text
+   ============================ */
+.lmv-instruction {
+    /* Typography */
+    font-size: 0.78rem;
+    line-height: 1.48;
+    color: #7a7f87; /* softer elegant grey */
+
+    /* Spacing Ã¢â‚¬â€ more breathing room below the label */
+    margin: 0 0 0.85rem 0;
+
+    /* Width control Ã¢â‚¬â€ ensures text stops before Ã¢â‚¬Å“Proposed / ExistingÃ¢â‚¬Â spine */
+    max-width: calc(22% - 1.2rem);
+
+    white-space: normal;
+    overflow-wrap: break-word;
+}
+
+/* ============================
+   MAIN TABLE
+   ============================ */
+.lmv-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.78rem;
+    table-layout: fixed;
+}
+
+.lmv-table__head-row {
+    background-color: #ffffff;
+}
+
+.lmv-table__head {
+    padding: 0.4rem 0.6rem;
+    border-bottom: none !important;
+    vertical-align: top;
+}
+
+.lmv-table__head--label {
+    width: 22%;
+}
+
+/* Proposed header column */
+.lmv-table__head--proposed {
+    width: 39%;
+    border-left: 2px solid rgba(0, 105, 74, 0.35);
+    padding: 0.4rem 0.6rem 0.4rem var(--col-indent);
+}
+
+/* Existing header column */
+.lmv-table__head--existing {
+    width: 39%;
+    border-left: 2px solid rgba(255, 200, 69, 0.35);
+    padding: 0.4rem 0.6rem 0.4rem var(--col-indent);
+}
+
+/* When there is only Proposed (no Existing) Ã¢â‚¬â€œ keep same spine + indent */
+.lmv-table__head--single {
+    width: 78%; /* 100 - 22 label; keeps column behaviour stable */
+}
+
+.lmv-head-col {
+    display: flex;
+    flex-direction: column;
+    gap: 0.05rem;
+}
+
+.lmv-head-col__label {
+    font-size: 0.7rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--abn-ink-soft);
+}
+
+.lmv-head-col__meta {
+    display: flex;
+    flex-direction: column;
+    gap: 0.05rem;
+}
+
+.lmv-head-col__meta-primary {
+    font-size: 1.05rem;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    color: var(--abn-ink);
+}
+
+.lmv-head-col__meta-secondary {
+    font-size: 0.72rem;
+    color: var(--abn-ink-soft);
+}
+
+/* Body cells */
+.lmv-table__label {
+    width: 22%;
+    padding: 0.4rem 0.6rem;
+    border-bottom: none !important;
+    font-weight: 500;
+    color: var(--abn-ink);
+    white-space: nowrap;
+}
+
+.lmv-table__cell {
+    padding: 0.4rem 0.6rem;
+    border-bottom: none !important;
+    vertical-align: top;
+    color: var(--abn-ink-soft);
+}
+
+/* Existing / Proposed cells Ã¢â‚¬â€ SAME indent as headers */
+.lmv-table__cell--existing {
+    width: 39%;
+    border-left: 2px solid rgba(255, 200, 69, 0.35);
+    padding: 0.4rem 0.6rem 0.4rem var(--col-indent);
+}
+
+.lmv-table__cell--proposed {
+    width: 39%;
+    border-left: 2px solid rgba(0, 105, 74, 0.35);
+    padding: 0.4rem 0.6rem 0.4rem var(--col-indent);
+}
+
+.lmv-table__cell--nochanges {
+    text-align: center;
+    color: var(--abn-ink-soft);
+    padding: 0.9rem 0.9rem;
+    font-size: 0.8rem;
+    border-bottom: none !important;
+}
+
+/* Changed rows: stronger typography */
+tr[data-changed="true"] .lmv-table__cell,
+tr[data-changed="true"] .lmv-table__label {
+    font-weight: var(--changed-weight);
+    color: var(--changed-color);
+}
+
+/* Table row hover states */
+.lmv-table tbody tr {
+    transition: var(--hover-transition);
+}
+
+.lmv-table tbody tr:hover {
+    background-color: var(--hover-bg);
+}
+
+/* Preserve highlight for changed rows on hover */
+tr[data-changed="true"]:hover {
+    background-color: rgba(0, 105, 74, 0.05);
+}
+
+/* ============================
+   HELP ICON
+   ============================ */
+.lmv-help-icon {
+    display: inline-flex;
+    align-items: center;
+    line-height: 1;
+}
+
+.lmv-help-icon lightning-helptext {
+    margin-left: 4px;
+    position: relative;
+    top: -5px;
+    opacity: 0.55;
+    transform: scale(0.90);
+    transition: opacity 0.15s ease-in-out;
+}
+
+.lmv-help-icon lightning-helptext:hover {
+    opacity: 0.85;
+}
+
+/* ============================
+   SUBSECTIONS (LEVEL 1 / 2)
+   ============================ */
+.lmv-subsection {
+    margin-top: 1.25rem;
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--abn-border);
+}
+
+/* Same 22 / 39 / 39 layout as main table */
+.lmv-subsection__grid {
+    display: grid;
+    grid-template-columns: 22% 39% 39%;
+    gap: 0.75rem 0;
+}
+
+.lmv-subsection__spacer {
+    /* holds the 22% label column space */
+}
+
+.lmv-subsection__col {
+    padding-top: 0.25rem;
+}
+
+.lmv-subsection__col-header {
+    font-size: var(--col-header-size);
+    letter-spacing: var(--col-header-spacing);
+    font-weight: var(--col-header-weight);
+    text-transform: uppercase;
+    color: var(--col-header-color);
+    margin-bottom: 0.5rem;
+}
+
+/* Spines + SAME padding-left as loan values */
+.lmv-subsection__col--existing {
+    border-left: var(--spine-width) solid var(--spine-existing);
+    padding-left: var(--col-indent);
+}
+
+.lmv-subsection__col--proposed {
+    border-left: var(--spine-width) solid var(--spine-proposed);
+    padding-left: var(--col-indent);
+}
+
+/* Proposed-only / Existing-only: base styles (grid-column defined later in spine section) */
+.lmv-subsection__col--proposed-only {
+    border-left: var(--spine-width) solid var(--spine-proposed);
+    padding-left: var(--col-indent);
+}
+
+.lmv-subsection__col--existing-only {
+    border-left: var(--spine-width) solid var(--spine-existing);
+    padding-left: var(--col-indent);
+}
+
+/* ============================
+   CHILD RECORD CARDS
+   ============================ */
+.lmv-subrecord {
+    background-color: var(--subrecord-bg);
+    border-radius: var(--subrecord-radius);
+    border: var(--subrecord-border);
+    padding: var(--subrecord-padding);
+    width: 90%;
+    margin: var(--subrecord-margin);
+    transition: var(--hover-transition);
+}
+
+.lmv-subrecord:hover {
+    background-color: var(--hover-bg);
+}
+
+.lmv-subrecord--empty {
+    border-style: dashed;
+    font-size: var(--label-size);
+    color: var(--label-color);
+    text-align: left;
+}
+
+.lmv-subrecord__row {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.75rem;
+    font-size: var(--label-size);
+    padding: var(--field-row-spacing) 0;
+}
+
+.lmv-subrecord__label {
+    flex: 0 0 55%;
+    font-weight: var(--label-weight);
+    color: var(--label-color);
+}
+
+.lmv-subrecord__value {
+    flex: 1;
+    text-align: right;
+    font-weight: var(--value-weight);
+    color: var(--value-color);
+    word-break: break-word;
+}
+
+/* ============================
+   RESPONSIVE
+   ============================ */
+@media (max-width: 768px) {
+    .lmv__topbar {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .lmv-table {
+        table-layout: auto;
+    }
+
+    .lmv-subsection__grid {
+        grid-template-columns: 1fr;
+        gap: 0.75rem;
+    }
+
+    .lmv-subsection__spacer {
+        display: none;
+    }
+
+    .lmv-subrecord {
+        width: 100%;
+    }
+
+    .lmv__actions {
+        width: 100%;
+        justify-content: flex-start;
+    }
+
+    .lmv__btn-wrap {
+        width: 100%;
+    }
+}
+/* =========================================================
+   BUTTONS Ã¢â‚¬â€œ UNIFIED, PREMIUM, CENTERED, SMOOTH
+   ========================================================= */
+
+.lmv__actions {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;           /* slightly closer together */
+}
+
+.lmv__btn-wrap {
+    width: 180px;           /* unified width (previously 170px) */
+    display: flex;
+    justify-content: center;
+}
+
+.lmv__btn-wrap lightning-button .slds-button {
+    width: 100%;
+    border-radius: 12px;    /* more premium rounded corners */
+    font-weight: 600;
+    padding: 0.55rem 0;
+    transition:
+        transform 160ms cubic-bezier(0.25, 0.1, 0.25, 1),
+        box-shadow 200ms ease,
+        background-color 150ms ease,
+        border-color 150ms ease;
+}
+
+/* Brand button */
+.lmv__btn-wrap--primary .slds-button_brand {
+    background: linear-gradient(145deg, #007a5a, #009f75);
+    border-color: #00956e;
+}
+
+/* Hover effect */
+.lmv__btn-wrap lightning-button .slds-button:not([disabled]):hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 20px rgba(0, 80, 60, 0.20);
+}
+
+/* Active press */
+.lmv__btn-wrap lightning-button .slds-button:not([disabled]):active {
+    transform: translateY(0px);
+    box-shadow: 0 4px 10px rgba(0, 80, 60, 0.18);
+}
+
+/* Disabled (while refreshing) */
+.lmv__btn-wrap lightning-button .slds-button[disabled] {
+    transform: none;
+    box-shadow: none;
+    opacity: 0.65;
+    cursor: default;
+}
+
+/* =========================================================
+   LOADING BAR Ã¢â‚¬â€ MORE SEAMLESS, CINEMATIC
+   ========================================================= */
+
+.lmv__progress {
+    margin: 0.35rem 0 0.75rem 0;
+    height: 4px;
+    opacity: 1;
+    animation: lmvBarFade 300ms ease-out forwards;
+}
+
+@keyframes lmvBarFade {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+.lmv__progress-track {
+    position: relative;
+    width: 100%;
+    height: 4px;
+    background: rgba(17, 18, 22, 0.08);
+    border-radius: 999px;
+    overflow: hidden;
+}
+
+/* Cinematic shimmer */
+.lmv__progress-indicator {
+    position: absolute;
+    top: 0;
+    left: -40%;
+    width: 30%;
+    height: 100%;
+    background: linear-gradient(
+        90deg,
+        rgba(0, 105, 74, 0.0),
+        rgba(0, 105, 74, 0.55),
+        rgba(0, 105, 74, 0.0)
+    );
+    border-radius: 999px;
+    animation: shimmerMove 1.8s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+    opacity: 0.9;
+}
+
+@keyframes shimmerMove {
+    0%   { transform: translateX(0%); }
+    50%  { transform: translateX(180%); }
+    100% { transform: translateX(360%); }
+}
+
+/* =========================================================
+   CARD CINEMATIC FADE-IN
+   ========================================================= */
+
+.lmv-card {
+    opacity: 0;
+    transform: translateY(16px) scale(0.985);
+    animation: cardCinematicIn 480ms cubic-bezier(0.24, 0.12, 0.03, 1) forwards;
+}
+
+@keyframes cardCinematicIn {
+    0% {
+        opacity: 0;
+        transform: translateY(18px) scale(0.97);
+    }
+    40% {
+        opacity: 0.4;
+        transform: translateY(8px) scale(0.985);
+    }
+    100% {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+/* =========================
+   CINEMATIC CARD FADE-IN (SLOWER & NATURAL)
+   ========================= */
+
+.lmv-card {
+    opacity: 0;
+    transform: translateY(18px) scale(0.975);
+    animation: lmv-card-in 700ms cubic-bezier(0.23, 0.12, 0.03, 1) forwards;
+}
+
+@keyframes lmv-card-in {
+    0% {
+        opacity: 0;
+        transform: translateY(18px) scale(0.97);
+    }
+    40% {
+        opacity: 0.45;
+        transform: translateY(10px) scale(0.985);
+    }
+    100% {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+/* =========================
+   ACTIONS Ã¢â‚¬â€œ VERTICAL STACK, SAME WIDTH
+   ========================= */
+
+.lmv__actions {
+    display: flex;
+    flex-direction: column;   /* stack vertically */
+    align-items: flex-end;    /* right-align with header */
+    gap: 0.4rem;              /* subtle spacing between buttons */
+}
+
+.lmv__btn-wrap {
+    width: 180px;             /* same width for both */
+    display: flex;
+    justify-content: flex-end;
+}
+
+/* Make all buttons fill the wrapper and feel premium */
+.lmv__btn-wrap lightning-button .slds-button {
+    width: 100%;
+    border-radius: 12px;
+    font-weight: 600;
+    padding: 0.55rem 0;
+    transition:
+        transform 160ms cubic-bezier(0.25, 0.1, 0.25, 1),
+        box-shadow 200ms ease,
+        background-color 150ms ease,
+        border-color 150ms ease;
+}
+
+/* Primary (brand) */
+.lmv__btn-wrap--primary .slds-button_brand {
+    background: linear-gradient(145deg, #007a5a, #009f75);
+    border-color: #00956e;
+}
+
+/* Hover lift */
+.lmv__btn-wrap lightning-button .slds-button:not([disabled]):hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 20px rgba(0, 80, 60, 0.20);
+}
+
+/* Active press */
+.lmv__btn-wrap lightning-button .slds-button:not([disabled]):active {
+    transform: translateY(0);
+    box-shadow: 0 4px 10px rgba(0, 80, 60, 0.18);
+}
+
+/* Disabled / busy */
+.lmv__btn-wrap lightning-button .slds-button[disabled] {
+    transform: none !important;
+    box-shadow: none !important;
+    opacity: 0.65;
+    cursor: default;
+}
+/* =========================
+   SOFTER CARD FADE-IN
+   ========================= */
+
+.lmv-card {
+    opacity: 0;
+    transform: translateY(12px);
+    animation: lmv-card-soft-in 600ms ease-out forwards;
+}
+
+@keyframes lmv-card-soft-in {
+    0% {
+        opacity: 0;
+        transform: translateY(12px);
+    }
+    100% {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+/* Small extra offset for spines / comparison columns */
+.lmv {
+    --spine-offset: 0.75rem; /* ~5Ã¢â‚¬â€œ6mm-ish visually depending on DPI */
+}
+
+/* MAIN TABLE Ã¢â‚¬â€œ remove old border-left and rebuild spines with an inset */
+.lmv-table__head--existing,
+.lmv-table__cell--existing,
+.lmv-table__head--proposed,
+.lmv-table__cell--proposed {
+    position: relative;
+    border-left: none; /* override old spine */
+    padding-left: calc(var(--col-indent) + var(--spine-offset));
+}
+
+/* Existing spine (yellow) */
+.lmv-table__head--existing::before,
+.lmv-table__cell--existing::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: var(--spine-offset);
+    width: 2px;
+    background: rgba(255, 200, 69, 0.35);
+}
+
+/* Proposed spine (green) */
+.lmv-table__head--proposed::before,
+.lmv-table__cell--proposed::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: var(--spine-offset);
+    width: 2px;
+    background: rgba(0, 105, 74, 0.35);
+}
+/* LEVEL 1 / 2 COLUMNS – use same inset spine logic */
+
+/* clear old borders */
+.lmv-subsection__col--existing,
+.lmv-subsection__col--proposed {
+    position: relative;
+    border-left: none;
+    padding-left: calc(var(--col-indent) + var(--spine-offset));
+}
+
+/* Single-column scenarios (proposed-only / existing-only):
+   Span from grid column 2 to end, matching the main table's single-column 78% width */
+.lmv-subsection__col--proposed-only,
+.lmv-subsection__col--existing-only {
+    position: relative;
+    border-left: none;
+    padding-left: calc(var(--col-indent) + var(--spine-offset));
+    grid-column: 2 / -1;
+}
+
+/* Existing columns (incl. existing-only) */
+.lmv-subsection__col--existing::before,
+.lmv-subsection__col--existing-only::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: var(--spine-offset);
+    width: 2px;
+    background: rgba(255, 200, 69, 0.35);
+}
+
+/* Proposed columns (incl. proposed-only) */
+.lmv-subsection__col--proposed::before,
+.lmv-subsection__col--proposed-only::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: var(--spine-offset);
+    width: 2px;
+    background: rgba(0, 105, 74, 0.35);
+}
+/* =========================
+   HEADER - ENSURE PROPER ALIGNMENT
+   ========================= */
+
+.lmv__topbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start; /* Changed from flex-end to flex-start */
+    gap: var(--gap-3);
+    margin-bottom: 0.85rem;
+    padding-bottom: var(--gap-2);
+    border-bottom: 1px solid var(--abn-border);
+}
+
+.lmv__title {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    flex: 1; /* Allow title to take available space */
+}
+
+/* =========================
+   ACTION MENU BUTTON - PERFECTLY ALIGNED RIGHT
+   ========================= */
+
+.lmv__actions {
+    display: flex;
+    align-items: flex-start; /* Align to top */
+    justify-content: flex-end;
+    flex-shrink: 0; /* Prevent shrinking */
+    padding-top: 0; /* Remove any top padding */
+}
+
+.lmv__action-menu {
+    width: auto;
+    min-width: 180px;
+}
+
+/* Premium button styling for the action menu */
+.lmv__action-menu .slds-button-group-list,
+.lmv__action-menu .slds-button-group-item {
+    width: 100%;
+}
+
+.lmv__action-menu lightning-button-menu button.slds-button {
+    width: 100%;
+    border-radius: 12px;
+    font-weight: 600;
+    padding: 0.55rem 1rem;
+    background: linear-gradient(145deg, #007a5a, #009f75);
+    border-color: #00956e;
+    color: #ffffff;
+    transition:
+        transform 160ms cubic-bezier(0.25, 0.1, 0.25, 1),
+        box-shadow 200ms ease,
+        background-color 150ms ease,
+        border-color 150ms ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+}
+
+/* Icon positioning */
+.lmv__action-menu .slds-button .slds-button__icon {
+    margin-left: 0.5rem;
+}
+
+/* Hover effect */
+.lmv__action-menu lightning-button-menu button.slds-button:not([disabled]):hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 20px rgba(0, 80, 60, 0.20);
+    background: linear-gradient(145deg, #00956e, #00b386);
+}
+
+/* Active press */
+.lmv__action-menu lightning-button-menu button.slds-button:not([disabled]):active {
+    transform: translateY(0px);
+    box-shadow: 0 4px 10px rgba(0, 80, 60, 0.18);
+}
+
+/* Disabled state */
+.lmv__action-menu lightning-button-menu button.slds-button[disabled] {
+    transform: none;
+    box-shadow: none;
+    opacity: 0.65;
+    cursor: default;
+    background: linear-gradient(145deg, #7a8a84, #8a9a94);
+}
+
+/* Menu dropdown styling - align to right edge of button */
+.lmv__action-menu .slds-dropdown {
+    border-radius: 8pt;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.15);
+    border: 1px solid var(--abn-border);
+    min-width: 220px;
+    margin-top: 4px;
+}
+
+/* Ensure dropdown aligns to right */
+.lmv__action-menu .slds-dropdown_right {
+    right: 0;
+    left: auto;
+}
+
+/* Menu items */
+.lmv__action-menu .slds-dropdown__item {
+    transition: background-color 120ms ease;
+    padding: 0.5rem 1rem;
+}
+
+.lmv__action-menu .slds-dropdown__item:hover {
+    background-color: var(--abn-muted);
+}
+
+.lmv__action-menu .slds-dropdown__item > a {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+/* Menu icons */
+.lmv__action-menu .slds-icon {
+    fill: var(--abn-green);
+}
+
+/* Menu item text */
+.lmv__action-menu .slds-truncate {
+    font-size: 0.85rem;
+    font-weight: 500;
+}
+
+/* Divider */
+.lmv__action-menu .slds-has-divider_top-space {
+    margin-top: 0.5rem;
+    padding-top: 0.5rem;
+    border-top: 1px solid var(--abn-border);
+}
+
+/* =========================
+   RESPONSIVE - MAINTAIN ALIGNMENT
+   ========================= */
+
+@media (max-width: 768px) {
+    .lmv__topbar {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .lmv__meta-row {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 0.5rem;
+    }
+
+    .lmv__actions {
+        width: 100%;
+        justify-content: flex-start;
+    }
+
+    .lmv__action-menu {
+        width: 100%;
+        max-width: 300px;
+    }
+}
+
+/* ============================
+   LEVEL 3: PARENT + NESTED CHILDREN
+   ============================ */
+
+/* Level 3 section - uses standard border color (same as other sections) */
+.lmv-subsection--level3 {
+    border-top-color: var(--abn-border);
+}
+
+/* Parent record cards - NO purple spine, just clean styling */
+.lmv-subrecord--parent {
+    background-color: #fdfdfd;
+    border-radius: 0.5rem;
+    border: 1px solid var(--abn-border);
+    /* NO left border / spine */
+    border-left: 1px solid var(--abn-border);
+    padding: 0.35rem 0.6rem;
+    width: 90%;
+    margin: 0 0 0.45rem 0;
+}
+
+/* Nested children container */
+.lmv-nested-children {
+    margin-top: 0.75rem;
+    padding-top: 0.75rem;
+    border-top: 1px dashed var(--abn-border);
+}
+
+/* Nested children header */
+.lmv-nested-children__header {
+    font-size: var(--section-header-size);
+    font-weight: var(--section-header-weight);
+    letter-spacing: var(--section-header-spacing);
+    text-transform: uppercase;
+    color: #8b5cf6;
+    margin-bottom: 0.5rem;
+}
+
+/* Individual nested child card */
+.lmv-nested-child {
+    background-color: var(--nested-bg);
+    border: var(--nested-border);
+    border-radius: var(--nested-radius);
+    padding: var(--nested-padding);
+    margin-bottom: 0.5rem;
+    transition: var(--hover-transition);
+}
+
+.lmv-nested-child:hover {
+    background-color: var(--hover-bg);
+}
+
+.lmv-nested-child:last-child {
+    margin-bottom: 0;
+}
+
+.lmv-nested-child__row {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.5rem;
+    font-size: var(--label-size);
+    padding: var(--field-row-spacing) 0;
+}
+
+.lmv-nested-child__label {
+    flex: 0 0 50%;
+    font-weight: var(--label-weight);
+    color: var(--label-color);
+}
+
+.lmv-nested-child__value {
+    flex: 1;
+    text-align: right;
+    font-weight: var(--value-weight);
+    color: var(--value-color);
+    word-break: break-word;
+}
+
+/* Changed state for nested child */
+.lmv-nested-child--changed {
+    background-color: #fef3f2;
+    border-color: #fecaca;
+}
+
+/* Empty state for nested children */
+.lmv-nested-children--empty {
+    font-size: 0.7rem;
+    color: var(--abn-ink-soft);
+    font-style: italic;
+    padding: 0.25rem 0;
+}
+
+/* ============================
+   PRODUCT PACKAGE CARD
+   ============================ */
+
+.lmv-card--pp {
+
+    background: linear-gradient(135deg, #ffffff 0%, #ffffff 100%);
+}
+
+.lmv-table--pp {
+    width: 100%;
+}
+
+.lmv-table__head--pp-value {
+    width: 78%;
+    border-left: 2px solid rgba(1, 118, 211, 0.35); /* Blue spine */
+    padding: 0.4rem 0.6rem 0.4rem var(--col-indent);
+}
+
+.lmv-table__cell--pp-value {
+    width: 78%;
+    border-left: 2px solid rgba(1, 118, 211, 0.35); /* Blue spine */
+    padding: 0.4rem 0.6rem 0.4rem var(--col-indent);
+    color: var(--abn-ink);
+}
+
+/* Use inset spine like other columns */
+.lmv-table__head--pp-value,
+.lmv-table__cell--pp-value {
+    position: relative;
+    border-left: none;
+    padding-left: calc(var(--col-indent) + var(--spine-offset));
+}
+
+.lmv-table__head--pp-value::before,
+.lmv-table__cell--pp-value::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: var(--spine-offset);
+    width: 2px;
+    background: rgba(1, 118, 211, 0.35); /* Blue spine */
+}
+/* PP Sections */
+.lmv-pp-section {
+    margin-top: 1.5rem;
+    padding-top: 1rem;
+    border-top: 1px solid #e5e5e5;
+}
+.lmv-pp-section__title {
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: #3e3e3c;
+    margin-bottom: 0.75rem;
+}
+
+/* PP Related Records */
+.lmv-pp-related__record {
+    background: #fafafa;
+    border: 1px solid #e5e5e5;
+    border-radius: 0.25rem;
+    padding: 0.75rem;
+    margin-bottom: 0.5rem;
+}
+.lmv-pp-related__row {
+    display: flex;
+    padding: 0.25rem 0;
+}
+.lmv-pp-related__label {
+    flex: 0 0 40%;
+    font-weight: 500;
+    color: #706e6b;
+}
+.lmv-pp-related__value {
+    flex: 1;
+    color: #3e3e3c;
+}
+
+/* Loan Sections */
+.lmv-loan-section {
+    margin-top: 1.5rem;
+    padding: 1rem;
+    background: #fafafa;
+    border-radius: 0.25rem;
+}
+.lmv-loan-section__title {
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: #3e3e3c;
+    margin-bottom: 0.75rem;
+}
+
+/* ============================
+   LOAN SECTIONS - ALIGNMENT FIX
+   ============================ */
+
+.lmv-loan-section {
+    margin-top: 1.25rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--abn-border);
+    background: transparent;
+}
+
+.lmv-loan-section .lmv-subsection__title {
+    margin-left: 0;
+    padding-left: 0;
+}
+
+.lmv-loan-section .lmv-instruction {
+    margin-left: 0;
+    padding-left: 0;
+}
+/* ============================
+   PP RELATED - SINGLE COLUMN WITH BLUE SPINE
+   ============================ */
+
+.lmv-subsection__col--pp-single {
+    position: relative;
+    /* Span columns 2+3 (78% of grid) - same as proposed-only */
+    grid-column: 2 / -1;
+    padding-left: calc(var(--col-indent) + var(--spine-offset));
+}
+
+.lmv-subsection__col--pp-single::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: var(--spine-offset);
+    width: 2px;
+    background: rgba(1, 118, 211, 0.35); /* Blue spine */
+}
+
+/* ============================
+   CHILD LOANS (Limits/Sub-Limits)
+   Compact, subtle, perfectly aligned with main table spines
+   ============================ */
+
+.lmv-subsection--childloans {
+    margin-top: 1rem;
+    padding: 0;
+    background: transparent;
+    border: none;
+    border-top: 1px solid var(--abn-border);
+    border-radius: 0;
+}
+
+.lmv-subsection__title--childloans {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.65rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    font-weight: 500;
+    color: var(--abn-ink-soft);
+    padding-top: 0.6rem;
+    margin-bottom: 0.35rem;
+}
+
+/* ============================
+   CHILD LOANS (Limits & Sub-Limits)
+   Uses existing lmv-subsection classes
+   Only adds badge and nesting styles
+   ============================ */
+
+/* Badge container at top of card */
+.lmv-childloan-badge {
+    margin-bottom: 0.75rem;
+}
+
+/* Badge Styles */
+.lmv-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 10px;
+    font-size: 0.65rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    border-radius: 4px;
+}
+
+.lmv-badge--limit {
+    background: linear-gradient(135deg, rgba(59, 130, 246, 0.15) 0%, rgba(37, 99, 235, 0.15) 100%);
+    color: #2563eb;
+    border: 1px solid rgba(59, 130, 246, 0.3);
+}
+
+.lmv-badge--sublimit {
+    background: linear-gradient(135deg, rgba(139, 92, 246, 0.15) 0%, rgba(168, 85, 247, 0.15) 100%);
+    color: #7c3aed;
+    border: 1px solid rgba(139, 92, 246, 0.3);
+}
+
+/* Sub-Limits Container (nested within limit card) */
+.lmv-sublimits-nested {
+    margin-top: 1rem;
+    padding-top: 1rem;
+    border-top: 2px solid #f3f4f6;
+}
+
+/* Individual Sub-Limit within Limit Card */
+.lmv-sublimit-nested {
+    background: linear-gradient(135deg, #faf5ff 0%, #f3e8ff 100%);
+    border: 1px solid #e9d5ff;
+    border-radius: 6px;
+    padding: 0.75rem;
+    margin-bottom: 0.75rem;
+}
+
+.lmv-sublimit-nested:last-child {
+    margin-bottom: 0;
+}
+
+/* Empty Message */
+.lmv-childloan-empty {
+    font-size: 0.75rem;
+    color: var(--abn-ink-soft);
+    font-style: italic;
+    padding: 1rem;
+    text-align: center;
+}
+
+/* ============================
+   PROPOSED-ONLY / EXISTING-ONLY CARDS - ALIGNED WIDTH
+   When there's only a Proposed or Existing record (no counterpart),
+   the card should end where the Existing card would normally end.
+
+   Grid layout: 22% | 39% | 39%
+
+   For Level 1/2/3 sections (using grid-column: 2/-1 = spans 78%):
+   - Column starts at 22%, spans to 100%
+   - Normal Existing card ends at: 61% + (90% × 39%) ≈ 96.1%
+   - To match that end point from 22%: need width = (96.1 - 22) / 78 = 95%
+
+   For Child loans Level 1 (Limits/Sub-Limits):
+   - Different layout: grid-column: 1/-1, margin-left: 22%, width: 78%
+   - The default 90% width works correctly - DON'T OVERRIDE
+   ============================ */
+
+/* Apply to proposed-only/existing-only columns EXCEPT inside childloan-level1
+
+   Grid: 22% | 39% | 39%
+   Proposed-only spans columns 2+3 (grid-column: 2/-1) = 78% of grid
+
+   The spanning column equals 2 normal columns (Proposed + Existing).
+   A normal Existing card is 90% of its column width.
+
+   For Proposed-only card to end at the SAME position as Existing card:
+   - Existing card occupies 90% of its 39% column (the right half of span)
+   - Position the Proposed-only card to END at that same right edge
+   - This means: skip the left half (50%) and take 90% of the right half (45%)
+   - Total = 50% + 45% = 95% of the spanning column
+*/
+.lmv-subsection__col--proposed-only .lmv-subrecord,
+.lmv-subsection__col--existing-only .lmv-subrecord {
+    width: 95%;
+}
+
+/* PP Related sections (single column with blue spine):
+   PP-single spans columns 2+3 via flex:1 (78% of grid).
+   Card should end at same position as Existing card = 95% of spanning column */
+.lmv-subsection__col--pp-single .lmv-subrecord {
+    width: 95%;
+}
+
+/* Child loans Level 1: RESET to 90% - more specific selector wins */
+.lmv-childloan-level1 .lmv-subsection__col--proposed-only .lmv-subrecord,
+.lmv-childloan-level1 .lmv-subsection__col--existing-only .lmv-subrecord {
+    width: 90%;
+}
+
+/* ============================================
+   LEVEL 4 STYLES (Collateral Hierarchy)
+   ============================================ */
+
+/* Level 4 section styling */
+.lmv-subsection--level4 {
+    border-left-color: #dc2626;
+}
+
+/* Collateral header within pledge */
+.lmv-collateral {
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid var(--c-divider);
+}
+
+.lmv-collateral__header {
+    font-size: 11px;
+    font-weight: 600;
+    color: #dc2626;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 8px;
+}
+
+/* Deep nested styling (assets under groups, valuations under assets) */
+.lmv-deep-nested {
+    margin-top: 8px;
+    margin-left: 12px;
+    padding-left: 12px;
+    border-left: 2px solid rgba(220, 38, 38, 0.2);
+}
+
+.lmv-deep-nested__header {
+    font-size: 10px;
+    font-weight: 600;
+    color: var(--c-ink-soft);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 6px;
+}
+
+.lmv-deep-nested__item {
+    padding: 6px 0;
+    border-bottom: 1px solid var(--c-divider);
+}
+
+.lmv-deep-nested__item:last-child {
+    border-bottom: none;
+}
+
+.lmv-deep-nested__row {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 11px;
+    padding: 2px 0;
+}
+
+.lmv-deep-nested__label {
+    color: var(--c-ink-soft);
+    flex: 0 0 40%;
+}
+
+.lmv-deep-nested__value {
+    color: var(--c-ink);
+    flex: 1;
+    text-align: right;
+}
+
+/* Valuation nested under assets (deepest level) */
+.lmv-valuation-nested {
+    margin-top: 8px;
+    margin-left: 12px;
+    padding-left: 12px;
+    border-left: 2px solid rgba(59, 130, 246, 0.3);
+}
+
+.lmv-valuation-nested__header {
+    font-size: 9px;
+    font-weight: 600;
+    color: var(--c-ink-soft);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 6px;
+}
+
+.lmv-valuation-nested__item {
+    padding: 4px 0;
+    border-bottom: 1px solid var(--c-divider);
+}
+
+.lmv-valuation-nested__item:last-child {
+    border-bottom: none;
+}
+
+.lmv-valuation-nested__row {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 10px;
+    padding: 2px 0;
+}
+
+.lmv-valuation-nested__label {
+    color: var(--c-ink-soft);
+    flex: 0 0 40%;
+}
+
+.lmv-valuation-nested__value {
+    color: var(--c-ink);
+    flex: 1;
+    text-align: right;
+}
+
+/* Changed value highlighting for collateral fields - bold like other changes */
+.lmv-subrecord__value--changed {
+    font-weight: 600;
+    color: var(--abn-ink);
+}
+
+/* Changed value highlighting for nested child fields (asset collaterals) */
+.lmv-nested-child__value--changed {
+    font-weight: 600;
+    color: var(--abn-ink);
+}
+
+/* Group nested child styling */
+.lmv-nested-child--group {
+    border-left: 2px solid rgba(220, 38, 38, 0.15);
+    padding-left: 10px;
+    margin-left: 4px;
+}

@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<PermissionSet xmlns="http://soap.sforce.com/2006/04/metadata">
+    <label>Loan Momentum View Only</label>
+    <description>View-only access to Loan Momentum - View component, Print/PDF, and AI Analysis viewing capabilities</description>
+    <hasActivationRequired>false</hasActivationRequired>
+
+    <!-- Apex Class Access (Runtime/View only) -->
+    <classAccesses>
+        <apexClass>LoanMomentumRuntimeController</apexClass>
+        <enabled>true</enabled>
+    </classAccesses>
+    <classAccesses>
+        <apexClass>LoanMomentumPrintController</apexClass>
+        <enabled>true</enabled>
+    </classAccesses>
+    <classAccesses>
+        <apexClass>LoanMomentumAIController</apexClass>
+        <enabled>true</enabled>
+    </classAccesses>
+    <classAccesses>
+        <apexClass>LoanMomentumAIService</apexClass>
+        <enabled>true</enabled>
+    </classAccesses>
+    <classAccesses>
+        <apexClass>LoanMomentumAIAnalysisPrintController</apexClass>
+        <enabled>true</enabled>
+    </classAccesses>
+    <classAccesses>
+        <apexClass>LoanMomentumCacheService</apexClass>
+        <enabled>true</enabled>
+    </classAccesses>
+    <classAccesses>
+        <apexClass>LoanMomentumActions</apexClass>
+        <enabled>true</enabled>
+    </classAccesses>
+
+    <!-- Visualforce Page Access -->
+    <pageAccesses>
+        <apexPage>LoanMomentumPrintPage</apexPage>
+        <enabled>true</enabled>
+    </pageAccesses>
+    <pageAccesses>
+        <apexPage>LoanMomentumAIAnalysisPrintPage</apexPage>
+        <enabled>true</enabled>
+    </pageAccesses>
+
+</PermissionSet>

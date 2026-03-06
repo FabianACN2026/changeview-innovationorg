@@ -1,0 +1,959 @@
+<apex:page controller="LoanMomentumPrintController"
+    renderAs="pdf"
+    showHeader="false"
+    applyBodyTag="false"
+    standardStylesheets="false">
+
+    <head>
+        <style type="text/css">
+            @page {
+                size: A4 portrait;
+                margin: 12mm 10mm 15mm 10mm;
+                
+                @bottom-left {
+                    content: element(footer-left);
+                    font-size: 5pt;
+                    color: #94a3b8;
+                }
+                @bottom-center {
+                    content: "Confidential — For Internal Use Only";
+                    font-size: 5pt;
+                    color: #94a3b8;
+                }
+                @bottom-right {
+                    content: "Page " counter(page);
+                    font-size: 5pt;
+                    color: #94a3b8;
+                }
+            }
+
+            * {
+                box-sizing: border-box;
+            }
+
+            body {
+                font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+                font-size: 6pt;
+                color: #1e293b;
+                line-height: 1.3;
+            }
+
+            .footer-metadata {
+                position: running(footer-left);
+                font-size: 5pt;
+                color: #94a3b8;
+            }
+
+            /* Header with logo */
+            .doc-header {
+                position: relative;
+                margin-bottom: 10pt;
+                padding-bottom: 8pt;
+                border-bottom: 0.5pt solid #cbd5e1;
+                page-break-inside: avoid;
+            }
+
+            .header-logo {
+                position: absolute;
+                top: 0;
+                right: 0;
+                width: 80pt;
+                height: auto;
+            }
+
+            .doc-eyebrow {
+                font-size: 6pt;
+                font-weight: 600;
+                letter-spacing: 0.8pt;
+                text-transform: uppercase;
+                color: #64748b;
+                margin-bottom: 3pt;
+            }
+
+            .doc-title {
+                font-size: 14pt;
+                font-weight: 700;
+                color: #0f172a;
+                margin: 0;
+            }
+
+            .doc-subtitle {
+                font-size: 7pt;
+                color: #64748b;
+                margin-top: 3pt;
+            }
+
+            /* Summary section */
+            .summary-table {
+                width: 100%;
+                border-collapse: collapse;
+                margin-bottom: 12pt;
+                page-break-inside: avoid;
+            }
+
+            .summary-table td {
+                width: 25%;
+                padding: 8pt;
+                background: #f8fafc;
+                border: 0.5pt solid #e2e8f0;
+                text-align: center;
+            }
+
+            .summary-label {
+                font-size: 5pt;
+                font-weight: 600;
+                text-transform: uppercase;
+                color: #64748b;
+                margin-bottom: 2pt;
+            }
+
+            .summary-value {
+                font-size: 10pt;
+                font-weight: 700;
+                color: #0f172a;
+            }
+
+            /* THE ONE TABLE - All data flows through here */
+            .main-table {
+                width: 100%;
+                border-collapse: collapse;
+                font-size: 6pt;
+                table-layout: fixed;
+                -fs-table-paginate: paginate;
+            }
+
+            /* Column widths - explicitly defined */
+            .main-table col.label { width: 30%; }
+            .main-table col.proposed { width: 35%; }
+            .main-table col.existing { width: 35%; }
+
+            /* Table header */
+            .main-table thead th {
+                background: #f1f5f9;
+                padding: 4pt 6pt;
+                font-weight: 600;
+                font-size: 5.5pt;
+                text-transform: uppercase;
+                text-align: left;
+                color: #64748b;
+                border-bottom: 0.5pt solid #cbd5e1;
+            }
+
+            .main-table thead th.proposed {
+                color: #16a34a;
+                border-left: 0.5pt solid #22c55e;
+            }
+
+            .main-table thead th.existing {
+                color: #d97706;
+                border-left: 0.5pt solid #f59e0b;
+            }
+
+            /* Data cells */
+            .main-table tbody td {
+                padding: 3pt 6pt;
+                vertical-align: top;
+                border-bottom: 0.25pt solid #f1f5f9;
+            }
+
+            .main-table tbody tr {
+                page-break-inside: avoid;
+            }
+
+            .main-table td.label {
+                background: #fafafa;
+                color: #64748b;
+                font-weight: 500;
+            }
+
+            .main-table td.proposed {
+                border-left: 0.5pt solid #22c55e;
+                color: #1e293b;
+            }
+
+            .main-table td.existing {
+                border-left: 0.5pt solid #f59e0b;
+                color: #1e293b;
+            }
+
+            /* Section headers span all columns */
+            .section-header td {
+                background: #065f46;
+                color: white;
+                font-size: 6pt;
+                font-weight: 600;
+                text-transform: uppercase;
+                letter-spacing: 0.5pt;
+                padding: 4pt 6pt;
+                margin-top: 8pt;
+                page-break-after: avoid;
+            }
+
+            /* Subsection headers */
+            .subsection-header td {
+                background: #f0fdf4;
+                color: #065f46;
+                font-size: 5.5pt;
+                font-weight: 600;
+                text-transform: uppercase;
+                padding: 3pt 6pt;
+                border-top: 0.5pt solid #86efac;
+                border-bottom: 0.5pt solid #86efac;
+                page-break-after: avoid;
+            }
+
+            /* Record separator */
+            .record-separator td {
+                background: #f8fafc;
+                font-size: 5pt;
+                font-weight: 600;
+                color: #475569;
+                padding: 2pt 6pt;
+                border-top: 0.5pt solid #e2e8f0;
+            }
+
+            /* Collateral header (red) */
+            .collateral-header td {
+                background: #fef2f2;
+                color: #dc2626;
+                font-size: 5.5pt;
+                font-weight: 600;
+                text-transform: uppercase;
+                padding: 3pt 6pt;
+                border-top: 0.5pt solid #fecaca;
+                border-bottom: 0.5pt solid #fecaca;
+            }
+
+            /* Nested indentation */
+            .nested-level-1 td.label { padding-left: 12pt; }
+            .nested-level-2 td.label { padding-left: 18pt; }
+
+            /* Badges */
+            .badge {
+                font-size: 4.5pt;
+                font-weight: 700;
+                text-transform: uppercase;
+                padding: 1pt 3pt;
+                border-radius: 2pt;
+                margin-left: 4pt;
+            }
+
+            .badge.new {
+                background: #dcfce7;
+                color: #166534;
+            }
+
+            .badge.removed {
+                background: #fee2e2;
+                color: #991b1b;
+            }
+
+            /* Changed values - bold red for highlighting differences */
+            .changed {
+                font-weight: 700;
+                color: #dc2626;
+            }
+
+            /* Loan page break */
+            .loan-container {
+                page-break-before: always;
+            }
+
+            .loan-container:first-of-type {
+                page-break-before: auto;
+            }
+
+            .loan-title {
+                font-size: 10pt;
+                font-weight: 700;
+                color: #0f172a;
+                padding: 6pt;
+                background: #f1f5f9;
+                border-left: 3pt solid #16a34a;
+                margin-bottom: 6pt;
+                page-break-after: avoid;
+            }
+
+            /* No changes row */
+            .no-changes td {
+                text-align: center;
+                color: #94a3b8;
+                font-style: italic;
+                padding: 12pt;
+            }
+
+            /* PP Details table */
+            .pp-table {
+                width: 100%;
+                border-collapse: collapse;
+                margin-bottom: 12pt;
+                page-break-inside: avoid;
+            }
+
+            .pp-table col.label { width: 30%; }
+            .pp-table col.value { width: 70%; }
+
+            .pp-table thead th {
+                background: #f1f5f9;
+                padding: 4pt 6pt;
+                font-weight: 600;
+                font-size: 5.5pt;
+                text-transform: uppercase;
+                text-align: left;
+                color: #64748b;
+                border-bottom: 0.5pt solid #cbd5e1;
+            }
+
+            .pp-table tbody td {
+                padding: 3pt 6pt;
+                vertical-align: top;
+                border-bottom: 0.25pt solid #f1f5f9;
+            }
+
+            .pp-table td.label {
+                background: #fafafa;
+                color: #64748b;
+                font-weight: 500;
+            }
+
+            /* Contents table */
+            .contents-table {
+                width: 100%;
+                border-collapse: collapse;
+                margin-bottom: 12pt;
+                page-break-inside: avoid;
+            }
+
+            .contents-table col.num { width: 10%; }
+            .contents-table col.name { width: 60%; }
+            .contents-table col.status { width: 30%; }
+
+            .contents-table thead th {
+                background: #f1f5f9;
+                padding: 4pt 6pt;
+                font-weight: 600;
+                font-size: 5.5pt;
+                text-transform: uppercase;
+                text-align: left;
+                color: #64748b;
+                border-bottom: 0.5pt solid #cbd5e1;
+            }
+
+            .contents-table tbody td {
+                padding: 3pt 6pt;
+                vertical-align: top;
+                border-bottom: 0.25pt solid #f1f5f9;
+            }
+        </style>
+    </head>
+
+    <body>
+        <div class="footer-metadata">
+            Generated by {!generatedBy} on {!generatedDateText}
+        </div>
+
+        <!-- HEADER PAGE -->
+        <div class="doc-header">
+            <apex:image value="{!$Resource.LoanMomentumLogo}" styleClass="header-logo" />
+            <div class="doc-eyebrow">ChangeView</div>
+            <div class="doc-title">Proposed vs Existing</div>
+            <div class="doc-subtitle">Comprehensive side-by-side comparison of booked and proposed loan structures</div>
+        </div>
+
+        <!-- SUMMARY STATS -->
+        <table class="summary-table" cellspacing="0" cellpadding="0">
+            <tr>
+                <td>
+                    <div class="summary-label">Total Loans</div>
+                    <div class="summary-value">{!pairs.size}</div>
+                </td>
+                <td>
+                    <div class="summary-label">Proposed Total</div>
+                    <div class="summary-value" style="color: #16a34a;">{!formattedProposedTotal}</div>
+                </td>
+                <td>
+                    <div class="summary-label">Existing Total</div>
+                    <div class="summary-value" style="color: #d97706;">{!formattedExistingTotal}</div>
+                </td>
+                <td>
+                    <div class="summary-label">Modifications</div>
+                    <div class="summary-value">{!totalFieldChanges}</div>
+                </td>
+            </tr>
+        </table>
+
+        <!-- PRODUCT PACKAGE DETAILS -->
+        <apex:outputPanel rendered="{!hasProductPackageFields}" layout="none">
+            <div style="background: #065f46; color: white; font-size: 6pt; font-weight: 600; text-transform: uppercase; padding: 4pt 6pt; margin-bottom: 4pt;">
+                Product Package Details
+            </div>
+            <table class="pp-table" cellspacing="0" cellpadding="0">
+                <colgroup>
+                    <col class="label"/>
+                    <col class="value"/>
+                </colgroup>
+                <thead>
+                    <tr>
+                        <th>Field</th>
+                        <th>Value</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <apex:repeat value="{!productPackage.fields}" var="ppf">
+                        <apex:outputPanel rendered="{!ppf.hasValue}" layout="none">
+                            <tr>
+                                <td class="label">{!ppf.displayLabel}</td>
+                                <td>{!ppf.value}</td>
+                            </tr>
+                        </apex:outputPanel>
+                    </apex:repeat>
+                </tbody>
+            </table>
+        </apex:outputPanel>
+
+        <!-- TABLE OF CONTENTS -->
+        <div style="background: #065f46; color: white; font-size: 6pt; font-weight: 600; text-transform: uppercase; padding: 4pt 6pt; margin-bottom: 4pt;">
+            Contents
+        </div>
+        <table class="contents-table" cellspacing="0" cellpadding="0">
+            <colgroup>
+                <col class="num"/>
+                <col class="name"/>
+                <col class="status"/>
+            </colgroup>
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>Loan</th>
+                    <th>Type</th>
+                </tr>
+            </thead>
+            <tbody>
+                <apex:repeat value="{!pairs}" var="tocPair">
+                    <tr>
+                        <td>-</td>
+                        <td>Loan</td>
+                        <td>
+                            <apex:outputPanel rendered="{!tocPair.hasExistingLoan}" layout="none">Comparison</apex:outputPanel>
+                            <apex:outputPanel rendered="{!NOT(tocPair.hasExistingLoan)}" layout="none">New Loan</apex:outputPanel>
+                        </td>
+                    </tr>
+                </apex:repeat>
+            </tbody>
+        </table>
+
+        <!-- LOAN DETAILS -->
+        <apex:repeat value="{!pairs}" var="pair">
+            <div class="loan-container">
+                <div class="loan-title">Loan Comparison</div>
+                
+                <!-- 3-COLUMN COMPARISON -->
+                <apex:outputPanel rendered="{!pair.hasExistingLoan}" layout="none">
+                    <table class="main-table" cellspacing="0" cellpadding="0">
+                        <colgroup>
+                            <col class="label"/>
+                            <col class="proposed"/>
+                            <col class="existing"/>
+                        </colgroup>
+                        <thead>
+                            <tr>
+                                <th>Field</th>
+                                <th class="proposed">Proposed</th>
+                                <th class="existing">Existing</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <!-- LOAN FIELDS -->
+                            <apex:repeat value="{!pair.fields}" var="field">
+                                <apex:outputPanel rendered="{!field.hasValue}" layout="none">
+                                    <tr>
+                                        <td class="label">{!field.displayLabel}</td>
+                                        <td class="proposed">
+                                            <apex:outputPanel rendered="{!field.hasChanged}" layout="none"><span class="changed">{!field.proposedValue}</span></apex:outputPanel>
+                                            <apex:outputPanel rendered="{!NOT(field.hasChanged)}" layout="none">{!field.proposedValue}</apex:outputPanel>
+                                        </td>
+                                        <td class="existing">
+                                            <apex:outputPanel rendered="{!field.hasChanged}" layout="none"><span class="changed">{!field.existingValue}</span></apex:outputPanel>
+                                            <apex:outputPanel rendered="{!NOT(field.hasChanged)}" layout="none">{!field.existingValue}</apex:outputPanel>
+                                        </td>
+                                    </tr>
+                                </apex:outputPanel>
+                            </apex:repeat>
+
+                            <!-- NO DIFFERENCES -->
+                            <apex:outputPanel rendered="{!NOT(pair.hasDifferences)}" layout="none">
+                                <tr class="no-changes"><td colspan="3">No material differences identified</td></tr>
+                            </apex:outputPanel>
+
+                            <!-- LOAN SECTIONS -->
+                            <apex:outputPanel rendered="{!pair.hasLoanSections}" layout="none">
+                                <apex:repeat value="{!pair.loanSections}" var="loanSec">
+                                    <apex:outputPanel rendered="{!loanSec.showSection}" layout="none">
+                                    <tr class="subsection-header">
+                                        <td colspan="3">{!loanSec.label}</td>
+                                    </tr>
+                                        <apex:repeat value="{!loanSec.fields}" var="lsf">
+                                            <apex:outputPanel rendered="{!lsf.hasValue}" layout="none">
+                                                <tr>
+                                                    <td class="label">{!lsf.displayLabel}</td>
+                                                    <td class="proposed">
+                                                        <apex:outputPanel rendered="{!lsf.hasChanged}" layout="none"><span class="changed">{!lsf.proposedValue}</span></apex:outputPanel>
+                                                        <apex:outputPanel rendered="{!NOT(lsf.hasChanged)}" layout="none">{!lsf.proposedValue}</apex:outputPanel>
+                                                    </td>
+                                                    <td class="existing">
+                                                        <apex:outputPanel rendered="{!lsf.hasChanged}" layout="none"><span class="changed">{!lsf.existingValue}</span></apex:outputPanel>
+                                                        <apex:outputPanel rendered="{!NOT(lsf.hasChanged)}" layout="none">{!lsf.existingValue}</apex:outputPanel>
+                                                    </td>
+                                                </tr>
+                                            </apex:outputPanel>
+                                        </apex:repeat>
+                                    </apex:outputPanel>
+                                </apex:repeat>
+                            </apex:outputPanel>
+
+                            <!-- LEVEL 1 SECTIONS -->
+                            <apex:repeat value="{!pair.level1Sections}" var="l1">
+                                <apex:outputPanel rendered="{!l1.hasMatchedPairs}" layout="none">
+                                    <tr class="section-header">
+                                        <td colspan="3">{!l1.label}</td>
+                                    </tr>
+                                    <apex:repeat value="{!l1.matchedPairs}" var="l1pair">
+                                        <tr class="record-separator">
+                                            <td class="label">
+                                                Record {!l1pair.recordIndex}
+                                                <apex:outputPanel rendered="{!l1pair.isOnlyProposed}" layout="none"><span class="badge new">New</span></apex:outputPanel>
+                                                <apex:outputPanel rendered="{!l1pair.isOnlyExisting}" layout="none"><span class="badge removed">Removed</span></apex:outputPanel>
+                                            </td>
+                                            <td class="proposed"></td>
+                                            <td class="existing"></td>
+                                        </tr>
+                                        <apex:repeat value="{!l1pair.fields}" var="l1f">
+                                            <apex:outputPanel rendered="{!l1f.hasValue}" layout="none">
+                                                <tr>
+                                                    <td class="label">{!l1f.displayLabel}</td>
+                                                    <td class="proposed">
+                                                        <apex:outputPanel rendered="{!l1f.hasChanged}" layout="none"><span class="changed">{!l1f.proposedValue}</span></apex:outputPanel>
+                                                        <apex:outputPanel rendered="{!NOT(l1f.hasChanged)}" layout="none">{!l1f.proposedValue}</apex:outputPanel>
+                                                    </td>
+                                                    <td class="existing">
+                                                        <apex:outputPanel rendered="{!l1f.hasChanged}" layout="none"><span class="changed">{!l1f.existingValue}</span></apex:outputPanel>
+                                                        <apex:outputPanel rendered="{!NOT(l1f.hasChanged)}" layout="none">{!l1f.existingValue}</apex:outputPanel>
+                                                    </td>
+                                                </tr>
+                                            </apex:outputPanel>
+                                        </apex:repeat>
+                                    </apex:repeat>
+                                </apex:outputPanel>
+                            </apex:repeat>
+
+                            <!-- LEVEL 3 SECTIONS -->
+                            <apex:repeat value="{!pair.level3Sections}" var="l3">
+                                <apex:outputPanel rendered="{!l3.hasMatchedPairs}" layout="none">
+                                    <tr class="section-header">
+                                        <td colspan="3">{!l3.label}</td>
+                                    </tr>
+                                    <apex:repeat value="{!l3.matchedPairs}" var="l3pair">
+                                        <tr class="record-separator">
+                                            <td class="label">
+                                                Record {!l3pair.recordIndex}
+                                                <apex:outputPanel rendered="{!l3pair.isOnlyProposed}" layout="none"><span class="badge new">New</span></apex:outputPanel>
+                                                <apex:outputPanel rendered="{!l3pair.isOnlyExisting}" layout="none"><span class="badge removed">Removed</span></apex:outputPanel>
+                                            </td>
+                                            <td class="proposed"></td>
+                                            <td class="existing"></td>
+                                        </tr>
+                                        <!-- Parent Fields -->
+                                        <apex:repeat value="{!l3pair.parentFields}" var="l3pf">
+                                            <tr>
+                                                <td class="label">{!l3pf.displayLabel}</td>
+                                                <td class="proposed">
+                                                    <apex:outputPanel rendered="{!l3pf.hasChanged}" layout="none"><span class="changed">{!l3pf.proposedValue}</span></apex:outputPanel>
+                                                    <apex:outputPanel rendered="{!NOT(l3pf.hasChanged)}" layout="none">{!l3pf.proposedValue}</apex:outputPanel>
+                                                </td>
+                                                <td class="existing">
+                                                    <apex:outputPanel rendered="{!l3pf.hasChanged}" layout="none"><span class="changed">{!l3pf.existingValue}</span></apex:outputPanel>
+                                                    <apex:outputPanel rendered="{!NOT(l3pf.hasChanged)}" layout="none">{!l3pf.existingValue}</apex:outputPanel>
+                                                </td>
+                                            </tr>
+                                        </apex:repeat>
+                                        <!-- Nested Children -->
+                                        <apex:outputPanel rendered="{!l3pair.hasNestedChildren}" layout="none">
+                                            <tr class="subsection-header"><td colspan="3">{!l3.nestedChildrenLabel}</td></tr>
+                                            <apex:repeat value="{!l3pair.nestedPairs}" var="nested">
+                                                <tr class="nested-level-1">
+                                                    <td class="label">
+                                                        Item {!nested.nestedIndex}
+                                                        <apex:outputPanel rendered="{!nested.isOnlyProposed}" layout="none"><span class="badge new">New</span></apex:outputPanel>
+                                                        <apex:outputPanel rendered="{!nested.isOnlyExisting}" layout="none"><span class="badge removed">Removed</span></apex:outputPanel>
+                                                    </td>
+                                                    <td class="proposed"></td>
+                                                    <td class="existing"></td>
+                                                </tr>
+                                                <apex:repeat value="{!nested.fields}" var="nf">
+                                                    <tr class="nested-level-2">
+                                                        <td class="label">{!nf.displayLabel}</td>
+                                                        <td class="proposed">
+                                                            <apex:outputPanel rendered="{!nf.hasChanged}" layout="none"><span class="changed">{!nf.proposedValue}</span></apex:outputPanel>
+                                                            <apex:outputPanel rendered="{!NOT(nf.hasChanged)}" layout="none">{!nf.proposedValue}</apex:outputPanel>
+                                                        </td>
+                                                        <td class="existing">
+                                                            <apex:outputPanel rendered="{!nf.hasChanged}" layout="none"><span class="changed">{!nf.existingValue}</span></apex:outputPanel>
+                                                            <apex:outputPanel rendered="{!NOT(nf.hasChanged)}" layout="none">{!nf.existingValue}</apex:outputPanel>
+                                                        </td>
+                                                    </tr>
+                                                </apex:repeat>
+                                            </apex:repeat>
+                                        </apex:outputPanel>
+                                    </apex:repeat>
+                                </apex:outputPanel>
+                            </apex:repeat>
+
+                            <!-- LEVEL 4 SECTIONS (Collateral) -->
+                            <apex:repeat value="{!pair.level4Sections}" var="l4">
+                                <apex:outputPanel rendered="{!l4.hasMatchedPairs}" layout="none">
+                                    <tr class="section-header">
+                                        <td colspan="3">{!l4.label}</td>
+                                    </tr>
+                                    <apex:repeat value="{!l4.matchedPairs}" var="l4pair">
+                                        <tr class="record-separator">
+                                            <td class="label">
+                                                Record {!l4pair.recordIndex}
+                                                <apex:outputPanel rendered="{!l4pair.isOnlyProposed}" layout="none"><span class="badge new">New</span></apex:outputPanel>
+                                                <apex:outputPanel rendered="{!l4pair.isOnlyExisting}" layout="none"><span class="badge removed">Removed</span></apex:outputPanel>
+                                            </td>
+                                            <td class="proposed"></td>
+                                            <td class="existing"></td>
+                                        </tr>
+                                        <!-- Pledge Fields -->
+                                        <apex:repeat value="{!l4pair.pledgeFields}" var="pf">
+                                            <apex:outputPanel rendered="{!pf.hasValue}" layout="none">
+                                                <tr>
+                                                    <td class="label">{!pf.displayLabel}</td>
+                                                    <td class="proposed">
+                                                        <apex:outputPanel rendered="{!pf.hasChanged}" layout="none"><span class="changed">{!pf.proposedValue}</span></apex:outputPanel>
+                                                        <apex:outputPanel rendered="{!NOT(pf.hasChanged)}" layout="none">{!pf.proposedValue}</apex:outputPanel>
+                                                    </td>
+                                                    <td class="existing">
+                                                        <apex:outputPanel rendered="{!pf.hasChanged}" layout="none"><span class="changed">{!pf.existingValue}</span></apex:outputPanel>
+                                                        <apex:outputPanel rendered="{!NOT(pf.hasChanged)}" layout="none">{!pf.existingValue}</apex:outputPanel>
+                                                    </td>
+                                                </tr>
+                                            </apex:outputPanel>
+                                        </apex:repeat>
+                                        <!-- Collateral -->
+                                        <apex:outputPanel rendered="{!l4pair.hasCollateral}" layout="none">
+                                            <tr class="collateral-header">
+                                                <td colspan="3">COLLATERAL</td>
+                                            </tr>
+                                            <apex:repeat value="{!l4pair.collateral.collateralFields}" var="cf">
+                                                <apex:outputPanel rendered="{!cf.hasValue}" layout="none">
+                                                    <tr>
+                                                        <td class="label">{!cf.displayLabel}</td>
+                                                        <td class="proposed">
+                                                            <apex:outputPanel rendered="{!cf.hasChanged}" layout="none"><span class="changed">{!cf.proposedValue}</span></apex:outputPanel>
+                                                            <apex:outputPanel rendered="{!NOT(cf.hasChanged)}" layout="none">{!cf.proposedValue}</apex:outputPanel>
+                                                        </td>
+                                                        <td class="existing">
+                                                            <apex:outputPanel rendered="{!cf.hasChanged}" layout="none"><span class="changed">{!cf.existingValue}</span></apex:outputPanel>
+                                                            <apex:outputPanel rendered="{!NOT(cf.hasChanged)}" layout="none">{!cf.existingValue}</apex:outputPanel>
+                                                        </td>
+                                                    </tr>
+                                                </apex:outputPanel>
+                                            </apex:repeat>
+                                            <!-- Owners -->
+                                            <apex:outputPanel rendered="{!l4pair.collateral.hasOwners}" layout="none">
+                                                <tr class="subsection-header nested-level-1">
+                                                    <td colspan="3">Owners</td>
+                                                </tr>
+                                                <apex:repeat value="{!l4pair.collateral.ownerPairs}" var="owner">
+                                                    <tr class="nested-level-1">
+                                                        <td class="label">
+                                                            Owner {!owner.childIndex}
+                                                            <apex:outputPanel rendered="{!owner.isOnlyProposed}" layout="none"><span class="badge new">New</span></apex:outputPanel>
+                                                            <apex:outputPanel rendered="{!owner.isOnlyExisting}" layout="none"><span class="badge removed">Removed</span></apex:outputPanel>
+                                                        </td>
+                                                        <td class="proposed"></td>
+                                                        <td class="existing"></td>
+                                                    </tr>
+                                                    <apex:repeat value="{!owner.fields}" var="of">
+                                                        <apex:outputPanel rendered="{!of.hasValue}" layout="none">
+                                                            <tr class="nested-level-2">
+                                                                <td class="label">{!of.displayLabel}</td>
+                                                                <td class="proposed">
+                                                                    <apex:outputPanel rendered="{!of.hasChanged}" layout="none"><span class="changed">{!of.proposedValue}</span></apex:outputPanel>
+                                                                    <apex:outputPanel rendered="{!NOT(of.hasChanged)}" layout="none">{!of.proposedValue}</apex:outputPanel>
+                                                                </td>
+                                                                <td class="existing">
+                                                                    <apex:outputPanel rendered="{!of.hasChanged}" layout="none"><span class="changed">{!of.existingValue}</span></apex:outputPanel>
+                                                                    <apex:outputPanel rendered="{!NOT(of.hasChanged)}" layout="none">{!of.existingValue}</apex:outputPanel>
+                                                                </td>
+                                                            </tr>
+                                                        </apex:outputPanel>
+                                                    </apex:repeat>
+                                                </apex:repeat>
+                                            </apex:outputPanel>
+                                            <!-- Groups -->
+                                            <apex:outputPanel rendered="{!l4pair.collateral.hasGroups}" layout="none">
+                                                <tr class="subsection-header nested-level-1">
+                                                    <td colspan="3">Groups / Assets</td>
+                                                </tr>
+                                                <apex:repeat value="{!l4pair.collateral.groupPairs}" var="group">
+                                                    <tr class="nested-level-1">
+                                                        <td class="label">
+                                                            Group {!group.childIndex}
+                                                            <apex:outputPanel rendered="{!group.isOnlyProposed}" layout="none"><span class="badge new">New</span></apex:outputPanel>
+                                                            <apex:outputPanel rendered="{!group.isOnlyExisting}" layout="none"><span class="badge removed">Removed</span></apex:outputPanel>
+                                                        </td>
+                                                        <td class="proposed"></td>
+                                                        <td class="existing"></td>
+                                                    </tr>
+                                                    <apex:repeat value="{!group.fields}" var="gf">
+                                                        <apex:outputPanel rendered="{!gf.hasValue}" layout="none">
+                                                            <tr class="nested-level-2">
+                                                                <td class="label">{!gf.displayLabel}</td>
+                                                                <td class="proposed">
+                                                                    <apex:outputPanel rendered="{!gf.hasChanged}" layout="none"><span class="changed">{!gf.proposedValue}</span></apex:outputPanel>
+                                                                    <apex:outputPanel rendered="{!NOT(gf.hasChanged)}" layout="none">{!gf.proposedValue}</apex:outputPanel>
+                                                                </td>
+                                                                <td class="existing">
+                                                                    <apex:outputPanel rendered="{!gf.hasChanged}" layout="none"><span class="changed">{!gf.existingValue}</span></apex:outputPanel>
+                                                                    <apex:outputPanel rendered="{!NOT(gf.hasChanged)}" layout="none">{!gf.existingValue}</apex:outputPanel>
+                                                                </td>
+                                                            </tr>
+                                                        </apex:outputPanel>
+                                                    </apex:repeat>
+                                                </apex:repeat>
+                                            </apex:outputPanel>
+                                            <!-- Valuations -->
+                                            <apex:outputPanel rendered="{!l4pair.collateral.hasValuations}" layout="none">
+                                                <tr class="subsection-header nested-level-1">
+                                                    <td colspan="3">Valuations</td>
+                                                </tr>
+                                                <apex:repeat value="{!l4pair.collateral.valuationPairs}" var="val">
+                                                    <tr class="nested-level-1">
+                                                        <td class="label">
+                                                            Valuation {!val.childIndex}
+                                                            <apex:outputPanel rendered="{!val.isOnlyProposed}" layout="none"><span class="badge new">New</span></apex:outputPanel>
+                                                            <apex:outputPanel rendered="{!val.isOnlyExisting}" layout="none"><span class="badge removed">Removed</span></apex:outputPanel>
+                                                        </td>
+                                                        <td class="proposed"></td>
+                                                        <td class="existing"></td>
+                                                    </tr>
+                                                    <apex:repeat value="{!val.fields}" var="vf">
+                                                        <apex:outputPanel rendered="{!vf.hasValue}" layout="none">
+                                                            <tr class="nested-level-2">
+                                                                <td class="label">{!vf.displayLabel}</td>
+                                                                <td class="proposed">
+                                                                    <apex:outputPanel rendered="{!vf.hasChanged}" layout="none"><span class="changed">{!vf.proposedValue}</span></apex:outputPanel>
+                                                                    <apex:outputPanel rendered="{!NOT(vf.hasChanged)}" layout="none">{!vf.proposedValue}</apex:outputPanel>
+                                                                </td>
+                                                                <td class="existing">
+                                                                    <apex:outputPanel rendered="{!vf.hasChanged}" layout="none"><span class="changed">{!vf.existingValue}</span></apex:outputPanel>
+                                                                    <apex:outputPanel rendered="{!NOT(vf.hasChanged)}" layout="none">{!vf.existingValue}</apex:outputPanel>
+                                                                </td>
+                                                            </tr>
+                                                        </apex:outputPanel>
+                                                    </apex:repeat>
+                                                </apex:repeat>
+                                            </apex:outputPanel>
+                                        </apex:outputPanel>
+                                    </apex:repeat>
+                                </apex:outputPanel>
+                            </apex:repeat>
+                        </tbody>
+                    </table>
+                </apex:outputPanel>
+
+                <!-- 2-COLUMN PROPOSED-ONLY -->
+                <apex:outputPanel rendered="{!NOT(pair.hasExistingLoan)}" layout="none">
+                    <table class="main-table" cellspacing="0" cellpadding="0">
+                        <colgroup>
+                            <col class="label"/>
+                            <col class="proposed"/>
+                        </colgroup>
+                        <thead>
+                            <tr>
+                                <th>Field</th>
+                                <th class="proposed">Proposed Structure</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <!-- Loan Fields -->
+                            <apex:repeat value="{!pair.fields}" var="field">
+                                <apex:outputPanel rendered="{!field.hasValue}" layout="none">
+                                    <tr>
+                                        <td class="label">{!field.displayLabel}</td>
+                                        <td class="proposed">{!field.proposedValue}</td>
+                                    </tr>
+                                </apex:outputPanel>
+                            </apex:repeat>
+                            <!-- Loan Sections -->
+                            <apex:outputPanel rendered="{!pair.hasLoanSections}" layout="none">
+                                <apex:repeat value="{!pair.loanSections}" var="loanSec">
+                                    <apex:outputPanel rendered="{!loanSec.showSection}" layout="none">
+                                        <tr class="subsection-header"><td colspan="2">{!loanSec.label}</td></tr>
+                                        <apex:repeat value="{!loanSec.fields}" var="lsf">
+                                            <apex:outputPanel rendered="{!lsf.hasValue}" layout="none">
+                                                <tr>
+                                                    <td class="label">{!lsf.displayLabel}</td>
+                                                    <td class="proposed">{!lsf.proposedValue}</td>
+                                                </tr>
+                                            </apex:outputPanel>
+                                        </apex:repeat>
+                                    </apex:outputPanel>
+                                </apex:repeat>
+                            </apex:outputPanel>
+                            <!-- Level 1 -->
+                            <apex:repeat value="{!pair.level1Sections}" var="l1">
+                                <apex:outputPanel rendered="{!l1.hasMatchedPairs}" layout="none">
+                                    <tr class="section-header"><td colspan="2">{!l1.label}</td></tr>
+                                    <apex:repeat value="{!l1.matchedPairs}" var="l1pair">
+                                        <tr class="record-separator">
+                                            <td class="label">Record {!l1pair.recordIndex} <span class="badge new">New</span></td>
+                                            <td class="proposed"></td>
+                                        </tr>
+                                        <apex:repeat value="{!l1pair.fields}" var="l1f">
+                                            <apex:outputPanel rendered="{!l1f.hasValue}" layout="none">
+                                                <tr>
+                                                    <td class="label">{!l1f.displayLabel}</td>
+                                                    <td class="proposed">{!l1f.proposedValue}</td>
+                                                </tr>
+                                            </apex:outputPanel>
+                                        </apex:repeat>
+                                    </apex:repeat>
+                                </apex:outputPanel>
+                            </apex:repeat>
+                            <!-- Level 3 -->
+                            <apex:repeat value="{!pair.level3Sections}" var="l3">
+                                <apex:outputPanel rendered="{!l3.hasMatchedPairs}" layout="none">
+                                    <tr class="section-header"><td colspan="2">{!l3.label}</td></tr>
+                                    <apex:repeat value="{!l3.matchedPairs}" var="l3pair">
+                                        <tr class="record-separator">
+                                            <td class="label">Record {!l3pair.recordIndex} <span class="badge new">New</span></td>
+                                            <td class="proposed"></td>
+                                        </tr>
+                                        <apex:repeat value="{!l3pair.parentFields}" var="l3pf">
+                                            <tr>
+                                                <td class="label">{!l3pf.displayLabel}</td>
+                                                <td class="proposed">{!l3pf.proposedValue}</td>
+                                            </tr>
+                                        </apex:repeat>
+                                        <apex:outputPanel rendered="{!l3pair.hasNestedChildren}" layout="none">
+                                            <tr class="subsection-header"><td colspan="2">{!l3.nestedChildrenLabel}</td></tr>
+                                            <apex:repeat value="{!l3pair.nestedPairs}" var="nested">
+                                                <tr class="nested-level-1">
+                                                    <td class="label">Item {!nested.nestedIndex} <span class="badge new">New</span></td>
+                                                    <td class="proposed"></td>
+                                                </tr>
+                                                <apex:repeat value="{!nested.fields}" var="nf">
+                                                    <tr class="nested-level-2">
+                                                        <td class="label">{!nf.displayLabel}</td>
+                                                        <td class="proposed">{!nf.proposedValue}</td>
+                                                    </tr>
+                                                </apex:repeat>
+                                            </apex:repeat>
+                                        </apex:outputPanel>
+                                    </apex:repeat>
+                                </apex:outputPanel>
+                            </apex:repeat>
+                            <!-- Level 4 -->
+                            <apex:repeat value="{!pair.level4Sections}" var="l4">
+                                <apex:outputPanel rendered="{!l4.hasMatchedPairs}" layout="none">
+                                    <tr class="section-header"><td colspan="2">{!l4.label}</td></tr>
+                                    <apex:repeat value="{!l4.matchedPairs}" var="l4pair">
+                                        <tr class="record-separator">
+                                            <td class="label">Record {!l4pair.recordIndex} <span class="badge new">New</span></td>
+                                            <td class="proposed"></td>
+                                        </tr>
+                                        <apex:repeat value="{!l4pair.pledgeFields}" var="pf">
+                                            <apex:outputPanel rendered="{!pf.hasValue}" layout="none">
+                                                <tr>
+                                                    <td class="label">{!pf.displayLabel}</td>
+                                                    <td class="proposed">{!pf.proposedValue}</td>
+                                                </tr>
+                                            </apex:outputPanel>
+                                        </apex:repeat>
+                                        <apex:outputPanel rendered="{!l4pair.hasCollateral}" layout="none">
+                                            <tr class="collateral-header">
+                                                <td>COLLATERAL</td>
+                                                <td></td>
+                                            </tr>
+                                            <apex:repeat value="{!l4pair.collateral.collateralFields}" var="cf">
+                                                <apex:outputPanel rendered="{!cf.hasValue}" layout="none">
+                                                    <tr>
+                                                        <td class="label">{!cf.displayLabel}</td>
+                                                        <td class="proposed">{!cf.proposedValue}</td>
+                                                    </tr>
+                                                </apex:outputPanel>
+                                            </apex:repeat>
+                                            <apex:outputPanel rendered="{!l4pair.collateral.hasOwners}" layout="none">
+                                                <tr class="subsection-header nested-level-1">
+                                                    <td>Owners</td>
+                                                    <td></td>
+                                                </tr>
+                                                <apex:repeat value="{!l4pair.collateral.ownerPairs}" var="owner">
+                                                    <tr class="nested-level-1">
+                                                        <td class="label">Owner {!owner.childIndex} <span class="badge new">New</span></td>
+                                                        <td class="proposed"></td>
+                                                    </tr>
+                                                    <apex:repeat value="{!owner.fields}" var="of">
+                                                        <apex:outputPanel rendered="{!of.hasValue}" layout="none">
+                                                            <tr class="nested-level-2">
+                                                                <td class="label">{!of.displayLabel}</td>
+                                                                <td class="proposed">{!of.proposedValue}</td>
+                                                            </tr>
+                                                        </apex:outputPanel>
+                                                    </apex:repeat>
+                                                </apex:repeat>
+                                            </apex:outputPanel>
+                                            <apex:outputPanel rendered="{!l4pair.collateral.hasGroups}" layout="none">
+                                                <tr class="subsection-header nested-level-1">
+                                                    <td>Groups / Assets</td>
+                                                    <td></td>
+                                                </tr>
+                                                <apex:repeat value="{!l4pair.collateral.groupPairs}" var="group">
+                                                    <tr class="nested-level-1">
+                                                        <td class="label">Group {!group.childIndex} <span class="badge new">New</span></td>
+                                                        <td class="proposed"></td>
+                                                    </tr>
+                                                    <apex:repeat value="{!group.fields}" var="gf">
+                                                        <apex:outputPanel rendered="{!gf.hasValue}" layout="none">
+                                                            <tr class="nested-level-2">
+                                                                <td class="label">{!gf.displayLabel}</td>
+                                                                <td class="proposed">{!gf.proposedValue}</td>
+                                                            </tr>
+                                                        </apex:outputPanel>
+                                                    </apex:repeat>
+                                                </apex:repeat>
+                                            </apex:outputPanel>
+                                            <apex:outputPanel rendered="{!l4pair.collateral.hasValuations}" layout="none">
+                                                <tr class="subsection-header nested-level-1">
+                                                    <td>Valuations</td>
+                                                    <td></td>
+                                                </tr>
+                                                <apex:repeat value="{!l4pair.collateral.valuationPairs}" var="val">
+                                                    <tr class="nested-level-1">
+                                                        <td class="label">Valuation {!val.childIndex} <span class="badge new">New</span></td>
+                                                        <td class="proposed"></td>
+                                                    </tr>
+                                                    <apex:repeat value="{!val.fields}" var="vf">
+                                                        <apex:outputPanel rendered="{!vf.hasValue}" layout="none">
+                                                            <tr class="nested-level-2">
+                                                                <td class="label">{!vf.displayLabel}</td>
+                                                                <td class="proposed">{!vf.proposedValue}</td>
+                                                            </tr>
+                                                        </apex:outputPanel>
+                                                    </apex:repeat>
+                                                </apex:repeat>
+                                            </apex:outputPanel>
+                                        </apex:outputPanel>
+                                    </apex:repeat>
+                                </apex:outputPanel>
+                            </apex:repeat>
+                        </tbody>
+                    </table>
+                </apex:outputPanel>
+            </div>
+        </apex:repeat>
+    </body>
+</apex:page>

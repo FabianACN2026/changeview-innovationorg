@@ -1,0 +1,847 @@
+<template>
+    <!-- Chat Component -->
+    <c-loan-momentum-a-i-chat
+        record-id={recordId}
+        is-open={isChatOpen}>
+    </c-loan-momentum-a-i-chat>
+
+    <!-- Analyzing Modal Overlay - Full Screen -->
+    <template lwc:if={isAnalyzing}>
+        <div class="lm-ai-analyzing-modal">
+            <div class="lm-ai-analyzing-modal__backdrop"></div>
+            <div class="lm-ai-analyzing-modal__content">
+                <div class="lm-ai-analyzing-cinematic__container">
+                    <!-- Animated Icon -->
+                    <div class="lm-ai-analyzing-cinematic__icon">
+                        <lightning-icon icon-name="utility:analytics" size="large" class="lm-ai-analyzing-icon"></lightning-icon>
+                    </div>
+
+                    <!-- Title & Subtitle -->
+                    <h3 class="lm-ai-analyzing-cinematic__title">Analyzing Your Portfolio</h3>
+                    <p class="lm-ai-analyzing-cinematic__subtitle">AI is processing your loan data with advanced analytics</p>
+
+                    <!-- Progress Ring -->
+                    <div class="lm-ai-progress-ring">
+                        <svg class="lm-ai-progress-ring__svg" width="160" height="160">
+                            <defs>
+                                <linearGradient id="progressGradientModal" x1="0%" y1="0%" x2="100%" y2="0%">
+                                    <stop offset="0%" style="stop-color:#3b82f6;stop-opacity:1" />
+                                    <stop offset="100%" style="stop-color:#2563eb;stop-opacity:1" />
+                                </linearGradient>
+                            </defs>
+                            <circle class="lm-ai-progress-ring__background" cx="80" cy="80" r="70" />
+                            <circle class="lm-ai-progress-ring__progress" cx="80" cy="80" r="70"
+                                    stroke="url(#progressGradientModal)" style={progressRingStyle} />
+                        </svg>
+                        <div class="lm-ai-progress-ring__text">
+                            <span class="lm-ai-progress-ring__percentage">{currentProgress}%</span>
+                            <span class="lm-ai-progress-ring__label">Complete</span>
+                        </div>
+                    </div>
+
+                    <!-- Current Stage -->
+                    <div class="lm-ai-current-stage">
+                        <div class="lm-ai-current-stage__dots">
+                            <span class="lm-ai-dot"></span>
+                            <span class="lm-ai-dot"></span>
+                            <span class="lm-ai-dot"></span>
+                        </div>
+                        <p class="lm-ai-current-stage__text">{currentStage}</p>
+                    </div>
+
+                    <!-- Compact Steps Indicator -->
+                    <div class="lm-ai-steps-compact">
+                        <template for:each={stages} for:item="stage" for:index="index">
+                            <div key={stage.name} class="lm-ai-step-dot" data-completed={stage.completed} data-current={stage.current}></div>
+                        </template>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </template>
+
+    <!-- Modern Modal -->
+    <template lwc:if={isOpen}>
+        <section class="lm-ai-modal" role="dialog" aria-modal="true" aria-labelledby="modal-heading">
+            <div class="lm-ai-modal__overlay" onclick={handleClose}></div>
+
+            <div class="lm-ai-modal__container">
+                <!-- Header -->
+                <header class="lm-ai-modal__header">
+                    <div class="lm-ai-modal__header-content">
+                        <div class="lm-ai-modal__icon">
+                            <svg class="lm-ai-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <circle cx="12" cy="12" r="10"/>
+                                <circle cx="12" cy="12" r="6"/>
+                                <circle cx="12" cy="12" r="2"/>
+                                <line x1="12" y1="2" x2="12" y2="4"/>
+                                <line x1="12" y1="20" x2="12" y2="22"/>
+                                <line x1="2" y1="12" x2="4" y2="12"/>
+                                <line x1="20" y1="12" x2="22" y2="12"/>
+                            </svg>
+                        </div>
+                        <div>
+                            <h2 id="modal-heading" class="lm-ai-modal__title">AI Insights</h2>
+                            <p class="lm-ai-modal__subtitle">Precision analytics for your portfolio</p>
+                        </div>
+                    </div>
+                    <div class="lm-ai-modal__actions">
+                        <template lwc:if={hasHistory}>
+                            <lightning-button
+                                label={historyButtonLabel}
+                                icon-name={historyButtonIcon}
+                                onclick={toggleHistory}
+                                variant="neutral">
+                            </lightning-button>
+                        </template>
+                        <button class="lm-ai-modal__close" onclick={handleClose} aria-label="Close">
+                            <lightning-icon icon-name="utility:close" size="small"></lightning-icon>
+                        </button>
+                    </div>
+                </header>
+
+                <!-- Body -->
+                <div class="lm-ai-modal__body">
+                    <!-- Loading State -->
+                    <template lwc:if={isLoading}>
+                        <div class="lm-ai-loading">
+                            <lightning-spinner alternative-text="Loading..." size="medium"></lightning-spinner>
+                            <p>Loading templates...</p>
+                        </div>
+                    </template>
+
+                    <!-- Main Content -->
+                    <template lwc:if={isReady}>
+                        <!-- History View -->
+                        <template lwc:if={showHistory}>
+                            <div class="lm-ai-history">
+                                <h3 class="lm-ai-history__title">Previous Analyses</h3>
+                                <template lwc:if={hasHistory}>
+                                    <div class="lm-ai-history__list">
+                                        <template for:each={analysisHistory} for:item="item">
+                                            <div key={item.Id} class="lm-ai-history__item" data-id={item.Id} onclick={handleViewHistory}>
+                                                <div class="lm-ai-history__header">
+                                                    <span class="lm-ai-history__template">{item.templateName}</span>
+                                                    <template lwc:if={item.isSuccess}>
+                                                        <lightning-icon icon-name="utility:success" size="xx-small" class="lm-ai-history__status-icon"></lightning-icon>
+                                                    </template>
+                                                </div>
+                                                <div class="lm-ai-history__meta">
+                                                    <span class="lm-ai-history__date">{item.formattedDate}</span>
+                                                    <span class="lm-ai-history__user">{item.userName}</span>
+                                                    <span class="lm-ai-history__cost">{item.formattedCost}</span>
+                                                </div>
+                                            </div>
+                                        </template>
+                                    </div>
+                                </template>
+                                <template lwc:else>
+                                    <div class="lm-ai-empty">
+                                        <lightning-icon icon-name="utility:info" size="large"></lightning-icon>
+                                        <p>No previous analyses found</p>
+                                    </div>
+                                </template>
+                            </div>
+                        </template>
+
+                        <!-- Initial Selection View -->
+                        <template lwc:if={notAnalyzing}>
+                            <template lwc:if={notShowingHistory}>
+                            <template lwc:if={noAnalysisResult}>
+                                <template lwc:if={hasAnyConfiguredTemplate}>
+                                    <div class="lm-ai-selection-list">
+                                        <!-- Risk Analysis -->
+                                        <template lwc:if={showRiskAnalysis}>
+                                            <button class="lm-ai-list-item" onclick={handleRiskAnalysis}>
+                                                <div class="lm-ai-list-item__icon lm-ai-list-item__icon--risk">
+                                                    <lightning-icon icon-name="utility:shield" size="small"></lightning-icon>
+                                                </div>
+                                                <div class="lm-ai-list-item__content">
+                                                    <h3 class="lm-ai-list-item__title">Risk Analysis</h3>
+                                                    <p class="lm-ai-list-item__description">Comprehensive risk assessment of loan portfolio</p>
+                                                </div>
+                                                <div class="lm-ai-list-item__arrow">
+                                                    <lightning-icon icon-name="utility:chevronright" size="x-small"></lightning-icon>
+                                                </div>
+                                            </button>
+                                        </template>
+
+                                        <!-- Metrics Dashboard -->
+                                        <template lwc:if={showMetrics}>
+                                            <button class="lm-ai-list-item" onclick={handleMetricsDashboard}>
+                                                <div class="lm-ai-list-item__icon lm-ai-list-item__icon--metrics">
+                                                    <lightning-icon icon-name="utility:metrics" size="small"></lightning-icon>
+                                                </div>
+                                                <div class="lm-ai-list-item__content">
+                                                    <h3 class="lm-ai-list-item__title">Metrics Dashboard</h3>
+                                                    <p class="lm-ai-list-item__description">Key performance indicators and trends</p>
+                                                </div>
+                                                <div class="lm-ai-list-item__arrow">
+                                                    <lightning-icon icon-name="utility:chevronright" size="x-small"></lightning-icon>
+                                                </div>
+                                            </button>
+                                        </template>
+
+                                        <!-- Compliance Check -->
+                                        <template lwc:if={showCompliance}>
+                                            <button class="lm-ai-list-item" onclick={handleComplianceCheck}>
+                                                <div class="lm-ai-list-item__icon lm-ai-list-item__icon--compliance">
+                                                    <lightning-icon icon-name="utility:check" size="small"></lightning-icon>
+                                                </div>
+                                                <div class="lm-ai-list-item__content">
+                                                    <h3 class="lm-ai-list-item__title">Compliance Check</h3>
+                                                    <p class="lm-ai-list-item__description">Regulatory compliance verification</p>
+                                                </div>
+                                                <div class="lm-ai-list-item__arrow">
+                                                    <lightning-icon icon-name="utility:chevronright" size="x-small"></lightning-icon>
+                                                </div>
+                                            </button>
+                                        </template>
+
+                                        <!-- Executive Report -->
+                                        <template lwc:if={showReport}>
+                                            <button class="lm-ai-list-item" onclick={handleExecutiveReport}>
+                                                <div class="lm-ai-list-item__icon lm-ai-list-item__icon--report">
+                                                    <lightning-icon icon-name="utility:file" size="small"></lightning-icon>
+                                                </div>
+                                                <div class="lm-ai-list-item__content">
+                                                    <h3 class="lm-ai-list-item__title">Executive Report</h3>
+                                                    <p class="lm-ai-list-item__description">High-level summary for stakeholders</p>
+                                                </div>
+                                                <div class="lm-ai-list-item__arrow">
+                                                    <lightning-icon icon-name="utility:chevronright" size="x-small"></lightning-icon>
+                                                </div>
+                                            </button>
+                                        </template>
+
+                                        <!-- Divider -->
+                                        <div class="lm-ai-list-divider"></div>
+
+                                        <!-- AI Chat Assistant -->
+                                        <button class="lm-ai-list-item lm-ai-list-item--chat" onclick={handleOpenChat}>
+                                            <div class="lm-ai-list-item__icon lm-ai-list-item__icon--chat">
+                                                <lightning-icon icon-name="utility:comments" size="small"></lightning-icon>
+                                            </div>
+                                            <div class="lm-ai-list-item__content">
+                                                <h3 class="lm-ai-list-item__title">
+                                                    Chat Assistant
+                                                    <span class="lm-ai-list-item__badge">New</span>
+                                                </h3>
+                                                <p class="lm-ai-list-item__description">Converse with your loan data in real-time</p>
+                                            </div>
+                                            <div class="lm-ai-list-item__arrow">
+                                                <lightning-icon icon-name="utility:chevronright" size="x-small"></lightning-icon>
+                                            </div>
+                                        </button>
+                                    </div>
+                                </template>
+
+                                <!-- No Templates Configured -->
+                                <template lwc:else>
+                                    <div class="lm-ai-empty">
+                                        <lightning-icon icon-name="utility:warning" size="large"></lightning-icon>
+                                        <h3>No Templates Configured</h3>
+                                        <p>Please configure AI templates in the AI Setup page to enable analysis.</p>
+                                    </div>
+                                </template>
+                            </template>
+                            </template>
+                        </template>
+
+                        <!-- Results View - Conditional Based on Template Type -->
+                        <template lwc:if={hasAnalysisResult}>
+
+                            <!-- RISK ANALYSIS VIEW -->
+                            <template lwc:if={isRiskAnalysis}>
+                                <div class="lm-ai-dashboard">
+                                    <!-- Header with Risk Score -->
+                                    <div class="lm-ai-dashboard__header">
+                                        <div class="lm-ai-dashboard__risk-badge" data-risk={riskLevel}>
+                                            <span class="lm-ai-dashboard__risk-label">Overall Risk</span>
+                                            <span class="lm-ai-dashboard__risk-score">{overallRiskScore}</span>
+                                        </div>
+                                        <div class="lm-ai-dashboard__meta">
+                                            <span class="lm-ai-dashboard__stat">
+                                                <lightning-icon icon-name="utility:layers" size="xx-small"></lightning-icon>
+                                                {totalLoansAnalyzed} loans
+                                            </span>
+                                            <span class="lm-ai-dashboard__stat">
+                                                <lightning-icon icon-name="utility:warning" size="xx-small"></lightning-icon>
+                                                {highRiskLoans} high risk
+                                            </span>
+                                            <span class="lm-ai-dashboard__stat">
+                                                <lightning-icon icon-name="utility:money" size="xx-small"></lightning-icon>
+                                                {cost}
+                                            </span>
+                                        </div>
+                                    </div>
+
+                                <!-- Summary -->
+                                <div class="lm-ai-dashboard__summary">
+                                    <h3>Executive Summary</h3>
+                                    <p>{summary}</p>
+                                </div>
+
+                                <!-- Red Flags -->
+                                <template lwc:if={hasRedFlags}>
+                                    <div class="lm-ai-dashboard__red-flags">
+                                        <h3><lightning-icon icon-name="utility:error" size="x-small"></lightning-icon> Critical Issues</h3>
+                                        <ul>
+                                            <template for:each={redFlags} for:item="flag">
+                                                <li key={flag}>{flag}</li>
+                                            </template>
+                                        </ul>
+                                    </div>
+                                </template>
+
+                                <!-- Risk Categories Grid -->
+                                <div class="lm-ai-dashboard__risk-grid">
+                                    <template lwc:if={creditRisk}>
+                                        <div class="lm-ai-risk-card" data-risk={creditRisk.score}>
+                                            <div class="lm-ai-risk-card__header">
+                                                <lightning-icon icon-name="utility:shield" size="small"></lightning-icon>
+                                                <h4>Credit Risk</h4>
+                                            </div>
+                                            <div class="lm-ai-risk-card__score">{creditRisk.score}</div>
+                                            <div class="lm-ai-risk-card__count">{creditRisk.affected_loan_count} loans affected</div>
+                                            <ul class="lm-ai-risk-card__issues">
+                                                <template for:each={creditRisk.issues} for:item="issue">
+                                                    <li key={issue}>{issue}</li>
+                                                </template>
+                                            </ul>
+                                        </div>
+                                    </template>
+
+                                    <template lwc:if={concentrationRisk}>
+                                        <div class="lm-ai-risk-card" data-risk={concentrationRisk.score}>
+                                            <div class="lm-ai-risk-card__header">
+                                                <lightning-icon icon-name="utility:chart" size="small"></lightning-icon>
+                                                <h4>Concentration Risk</h4>
+                                            </div>
+                                            <div class="lm-ai-risk-card__score">{concentrationRisk.score}</div>
+                                            <div class="lm-ai-risk-card__count">{concentrationRisk.affected_loan_count} loans affected</div>
+                                            <ul class="lm-ai-risk-card__issues">
+                                                <template for:each={concentrationRisk.issues} for:item="issue">
+                                                    <li key={issue}>{issue}</li>
+                                                </template>
+                                            </ul>
+                                        </div>
+                                    </template>
+
+                                    <template lwc:if={marketRisk}>
+                                        <div class="lm-ai-risk-card" data-risk={marketRisk.score}>
+                                            <div class="lm-ai-risk-card__header">
+                                                <lightning-icon icon-name="utility:trending" size="small"></lightning-icon>
+                                                <h4>Market Risk</h4>
+                                            </div>
+                                            <div class="lm-ai-risk-card__score">{marketRisk.score}</div>
+                                            <div class="lm-ai-risk-card__count">{marketRisk.affected_loan_count} loans affected</div>
+                                            <ul class="lm-ai-risk-card__issues">
+                                                <template for:each={marketRisk.issues} for:item="issue">
+                                                    <li key={issue}>{issue}</li>
+                                                </template>
+                                            </ul>
+                                        </div>
+                                    </template>
+
+                                    <template lwc:if={operationalRisk}>
+                                        <div class="lm-ai-risk-card" data-risk={operationalRisk.score}>
+                                            <div class="lm-ai-risk-card__header">
+                                                <lightning-icon icon-name="utility:settings" size="small"></lightning-icon>
+                                                <h4>Operational Risk</h4>
+                                            </div>
+                                            <div class="lm-ai-risk-card__score">{operationalRisk.score}</div>
+                                            <div class="lm-ai-risk-card__count">{operationalRisk.affected_loan_count} loans affected</div>
+                                            <ul class="lm-ai-risk-card__issues">
+                                                <template for:each={operationalRisk.issues} for:item="issue">
+                                                    <li key={issue}>{issue}</li>
+                                                </template>
+                                            </ul>
+                                        </div>
+                                    </template>
+                                </div>
+
+                                <!-- Visual Analytics Section -->
+                                <template lwc:if={hasRiskDistribution}>
+                                    <div class="lm-ai-visual-analytics">
+                                        <h3 class="lm-ai-section-title">
+                                            <lightning-icon icon-name="utility:chart" size="small"></lightning-icon>
+                                            Visual Analytics
+                                        </h3>
+
+                                        <div class="lm-ai-charts-grid">
+                                            <!-- Risk Distribution Donut Chart -->
+                                            <div class="lm-ai-chart-card">
+                                                <h4 class="lm-ai-chart-title">Risk Distribution</h4>
+                                                <div class="lm-ai-donut-chart">
+                                                    <div class="lm-ai-donut-chart__segments">
+                                                        <div class="lm-ai-donut-segment-bar lm-ai-donut-segment-bar--low"
+                                                             style={riskDistributionData.low.barStyle}></div>
+                                                        <div class="lm-ai-donut-segment-bar lm-ai-donut-segment-bar--medium"
+                                                             style={riskDistributionData.medium.barStyle}></div>
+                                                        <div class="lm-ai-donut-segment-bar lm-ai-donut-segment-bar--high"
+                                                             style={riskDistributionData.high.barStyle}></div>
+                                                        <div class="lm-ai-donut-segment-bar lm-ai-donut-segment-bar--critical"
+                                                             style={riskDistributionData.critical.barStyle}></div>
+                                                    </div>
+                                                    <div class="lm-ai-donut-chart__center">
+                                                        <div class="lm-ai-donut-chart__label">4</div>
+                                                        <div class="lm-ai-donut-chart__sublabel">Risk Types</div>
+                                                    </div>
+                                                </div>
+                                                <div class="lm-ai-chart-legend">
+                                                    <div class="lm-ai-legend-item">
+                                                        <span class="lm-ai-legend-dot lm-ai-legend-dot--low"></span>
+                                                        <span class="lm-ai-legend-label">Low ({riskDistributionData.low.count})</span>
+                                                        <span class="lm-ai-legend-value">{riskDistributionData.low.percentage}%</span>
+                                                    </div>
+                                                    <div class="lm-ai-legend-item">
+                                                        <span class="lm-ai-legend-dot lm-ai-legend-dot--medium"></span>
+                                                        <span class="lm-ai-legend-label">Medium ({riskDistributionData.medium.count})</span>
+                                                        <span class="lm-ai-legend-value">{riskDistributionData.medium.percentage}%</span>
+                                                    </div>
+                                                    <div class="lm-ai-legend-item">
+                                                        <span class="lm-ai-legend-dot lm-ai-legend-dot--high"></span>
+                                                        <span class="lm-ai-legend-label">High ({riskDistributionData.high.count})</span>
+                                                        <span class="lm-ai-legend-value">{riskDistributionData.high.percentage}%</span>
+                                                    </div>
+                                                    <div class="lm-ai-legend-item">
+                                                        <span class="lm-ai-legend-dot lm-ai-legend-dot--critical"></span>
+                                                        <span class="lm-ai-legend-label">Critical ({riskDistributionData.critical.count})</span>
+                                                        <span class="lm-ai-legend-value">{riskDistributionData.critical.percentage}%</span>
+                                                    </div>
+                                                </div>
+                                            </div>
+
+                                            <!-- Portfolio Health Gauge -->
+                                            <div class="lm-ai-chart-card">
+                                                <h4 class="lm-ai-chart-title">Portfolio Health</h4>
+                                                <div class="lm-ai-gauge-chart">
+                                                    <div class="lm-ai-gauge-chart__meter">
+                                                        <div class="lm-ai-gauge-chart__fill" style={portfolioHealthStyle}></div>
+                                                    </div>
+                                                    <div class="lm-ai-gauge-chart__value">{portfolioHealthPercentage}%</div>
+                                                    <div class="lm-ai-gauge-chart__label">Healthy Loans</div>
+                                                </div>
+                                                <div class="lm-ai-gauge-stats">
+                                                    <div class="lm-ai-gauge-stat">
+                                                        <span class="lm-ai-gauge-stat__value">{totalLoansAnalyzed}</span>
+                                                        <span class="lm-ai-gauge-stat__label">Total Loans</span>
+                                                    </div>
+                                                    <div class="lm-ai-gauge-stat lm-ai-gauge-stat--risk">
+                                                        <span class="lm-ai-gauge-stat__value">{highRiskLoans}</span>
+                                                        <span class="lm-ai-gauge-stat__label">High Risk</span>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </template>
+
+                                <!-- Key Findings -->
+                                <template lwc:if={hasKeyFindings}>
+                                    <div class="lm-ai-dashboard__findings">
+                                        <h3>Key Findings</h3>
+                                        <template for:each={keyFindings} for:item="finding">
+                                            <div key={finding.finding} class="lm-ai-finding" data-severity={finding.severity}>
+                                                <div class="lm-ai-finding__header">
+                                                    <span class="lm-ai-finding__severity">{finding.severity}</span>
+                                                    <span class="lm-ai-finding__title">{finding.finding}</span>
+                                                </div>
+                                                <div class="lm-ai-finding__impact">{finding.impact}</div>
+                                                <template lwc:if={finding.affected_loans_display}>
+                                                    <div class="lm-ai-finding__loans-section">
+                                                        <span class="lm-ai-finding__loans-label">Affected Loans ({finding.affected_loans_count}):</span>
+                                                        <div class="lm-ai-finding__loan-chips">
+                                                            <template for:each={finding.affected_loans_display} for:item="loan">
+                                                                <button key={loan.id} class="lm-ai-loan-chip" data-loanid={loan.id} onclick={handleNavigateToLoan}>
+                                                                    {loan.name}
+                                                                    <lightning-icon icon-name="utility:open" size="xx-small"></lightning-icon>
+                                                                </button>
+                                                            </template>
+                                                        </div>
+                                                    </div>
+                                                </template>
+                                            </div>
+                                        </template>
+                                    </div>
+                                </template>
+
+                                <!-- Recommendations -->
+                                <template lwc:if={hasRecommendations}>
+                                    <div class="lm-ai-dashboard__recommendations">
+                                        <h3>Recommendations</h3>
+                                        <template for:each={recommendations} for:item="rec">
+                                            <div key={rec.recommendation} class="lm-ai-recommendation" data-priority={rec.priority}>
+                                                <div class="lm-ai-recommendation__header">
+                                                    <span class="lm-ai-recommendation__priority">{rec.priority}</span>
+                                                    <span class="lm-ai-recommendation__timeline">{rec.timeline}</span>
+                                                </div>
+                                                <div class="lm-ai-recommendation__text">{rec.recommendation}</div>
+                                                <div class="lm-ai-recommendation__rationale">{rec.rationale}</div>
+                                            </div>
+                                        </template>
+                                    </div>
+                                </template>
+
+                                <!-- Action Timeline -->
+                                <template lwc:if={hasRecommendations}>
+                                    <div class="lm-ai-dashboard__timeline">
+                                        <h3>Action Timeline</h3>
+                                        <p class="lm-ai-dashboard__timeline-subtitle">Recommended implementation sequence based on priority</p>
+                                        <div class="lm-ai-timeline">
+                                            <template for:each={recommendations} for:item="rec" for:index="index">
+                                                <div key={rec.recommendation} class="lm-ai-timeline-item" data-priority={rec.priority}>
+                                                    <div class="lm-ai-timeline-marker">
+                                                        <div class="lm-ai-timeline-dot"></div>
+                                                        <template lwc:if={rec.notIsLast}>
+                                                            <div class="lm-ai-timeline-line"></div>
+                                                        </template>
+                                                    </div>
+                                                    <div class="lm-ai-timeline-content">
+                                                        <div class="lm-ai-timeline-header">
+                                                            <span class="lm-ai-timeline-badge" data-priority={rec.priority}>{rec.priority}</span>
+                                                            <span class="lm-ai-timeline-time">{rec.timeline}</span>
+                                                        </div>
+                                                        <div class="lm-ai-timeline-title">{rec.recommendation}</div>
+                                                        <div class="lm-ai-timeline-description">{rec.rationale}</div>
+                                                    </div>
+                                                </div>
+                                            </template>
+                                        </div>
+                                    </div>
+                                </template>
+
+                                <!-- Actions -->
+                                <div class="lm-ai-dashboard__actions">
+                                    <button class="lm-ai-btn lm-ai-btn--primary" onclick={openModal}>
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                            <circle cx="12" cy="12" r="10"/>
+                                            <circle cx="12" cy="12" r="3"/>
+                                            <line x1="12" y1="2" x2="12" y2="5"/>
+                                            <line x1="12" y1="19" x2="12" y2="22"/>
+                                            <line x1="2" y1="12" x2="5" y2="12"/>
+                                            <line x1="19" y1="12" x2="22" y2="12"/>
+                                        </svg>
+                                        New Analysis
+                                    </button>
+                                    <button class="lm-ai-btn lm-ai-btn--secondary" onclick={handlePrintReport}>
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                            <polyline points="6 9 6 2 18 2 18 9"/>
+                                            <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/>
+                                            <rect x="6" y="14" width="12" height="8"/>
+                                        </svg>
+                                        Export PDF
+                                    </button>
+                                    <button class="lm-ai-btn lm-ai-btn--ghost" onclick={toggleRawJson}>
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                            <polyline points="16 18 22 12 16 6"/>
+                                            <polyline points="8 6 2 12 8 18"/>
+                                        </svg>
+                                        {rawJsonButtonLabel}
+                                    </button>
+                                </div>
+
+                                <!-- Raw JSON (collapsible) -->
+                                <template lwc:if={showRawJson}>
+                                    <div class="lm-ai-dashboard__raw">
+                                        <pre>{analysisContent}</pre>
+                                    </div>
+                                </template>
+                                </div>
+                            </template>
+                            <!-- End Risk Analysis View -->
+
+                            <!-- EXECUTIVE REPORT VIEW -->
+                            <template lwc:if={isExecutiveReport}>
+                                <div class="lm-ai-dashboard">
+                                    <div class="lm-ai-dashboard__header">
+                                        <h2>Executive Summary Report</h2>
+                                        <p class="lm-ai-dashboard__subtitle">High-level portfolio insights for leadership</p>
+                                    </div>
+
+                                    <!-- Portfolio Overview -->
+                                    <div class="lm-ai-dashboard__summary">
+                                        <h3>Portfolio Overview</h3>
+                                        <p>{executiveSummaryText}</p>
+                                    </div>
+
+                                    <!-- Key Highlights -->
+                                    <template lwc:if={keyHighlights.length}>
+                                        <div class="lm-ai-dashboard__section">
+                                            <h3>Key Highlights</h3>
+                                            <ul class="lm-ai-list">
+                                                <template for:each={keyHighlights} for:item="highlight">
+                                                    <li key={highlight}>{highlight}</li>
+                                                </template>
+                                            </ul>
+                                        </div>
+                                    </template>
+
+                                    <!-- Material Risks -->
+                                    <template lwc:if={materialRisks.length}>
+                                        <div class="lm-ai-dashboard__red-flags">
+                                            <h3><lightning-icon icon-name="utility:warning" size="x-small"></lightning-icon> Material Risks</h3>
+                                            <ul>
+                                                <template for:each={materialRisks} for:item="risk">
+                                                    <li key={risk}>{risk}</li>
+                                                </template>
+                                            </ul>
+                                        </div>
+                                    </template>
+
+                                    <!-- Strategic Recommendations -->
+                                    <template lwc:if={strategicRecommendations.length}>
+                                        <div class="lm-ai-dashboard__recommendations">
+                                            <h3>Strategic Recommendations</h3>
+                                            <template for:each={strategicRecommendations} for:item="rec">
+                                                <div key={rec.recommendation} class="lm-ai-recommendation">
+                                                    <div class="lm-ai-recommendation__header">
+                                                        <span class="lm-ai-recommendation__badge" data-priority={rec.priority}>{rec.priority}</span>
+                                                        <span class="lm-ai-recommendation__timeline">{rec.timeline}</span>
+                                                    </div>
+                                                    <div class="lm-ai-recommendation__text">{rec.recommendation}</div>
+                                                </div>
+                                            </template>
+                                        </div>
+                                    </template>
+
+                                    <!-- Next Steps -->
+                                    <template lwc:if={nextSteps.length}>
+                                        <div class="lm-ai-dashboard__section">
+                                            <h3>Next Steps</h3>
+                                            <ul class="lm-ai-list">
+                                                <template for:each={nextSteps} for:item="step">
+                                                    <li key={step}>{step}</li>
+                                                </template>
+                                            </ul>
+                                        </div>
+                                    </template>
+
+                                    <!-- Actions -->
+                                    <div class="lm-ai-dashboard__actions">
+                                        <button class="lm-ai-btn lm-ai-btn--primary" onclick={openModal}>
+                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                                <circle cx="12" cy="12" r="10"/>
+                                                <circle cx="12" cy="12" r="3"/>
+                                                <line x1="12" y1="2" x2="12" y2="5"/>
+                                                <line x1="12" y1="19" x2="12" y2="22"/>
+                                                <line x1="2" y1="12" x2="5" y2="12"/>
+                                                <line x1="19" y1="12" x2="22" y2="12"/>
+                                            </svg>
+                                            New Analysis
+                                        </button>
+                                        <button class="lm-ai-btn lm-ai-btn--secondary" onclick={handlePrintReport}>
+                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                                <polyline points="6 9 6 2 18 2 18 9"/>
+                                                <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/>
+                                                <rect x="6" y="14" width="12" height="8"/>
+                                            </svg>
+                                            Export PDF
+                                        </button>
+                                        <button class="lm-ai-btn lm-ai-btn--ghost" onclick={toggleRawJson}>
+                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                                <polyline points="16 18 22 12 16 6"/>
+                                                <polyline points="8 6 2 12 8 18"/>
+                                            </svg>
+                                            {rawJsonButtonLabel}
+                                        </button>
+                                    </div>
+
+                                    <template lwc:if={showRawJson}>
+                                        <div class="lm-ai-dashboard__raw">
+                                            <pre>{analysisContent}</pre>
+                                        </div>
+                                    </template>
+                                </div>
+                            </template>
+                            <!-- End Executive Report View -->
+
+                            <!-- METRICS DASHBOARD VIEW -->
+                            <template lwc:if={isMetricsDashboard}>
+                                <div class="lm-ai-dashboard">
+                                    <div class="lm-ai-dashboard__header">
+                                        <h2>Portfolio Performance Metrics</h2>
+                                        <p class="lm-ai-dashboard__subtitle">Key performance indicators and trends</p>
+                                    </div>
+
+                                    <!-- Portfolio Summary -->
+                                    <div class="lm-ai-dashboard__summary">
+                                        <h3>Portfolio Summary</h3>
+                                        <p>{portfolioSummary}</p>
+                                    </div>
+
+                                    <!-- Performance Metrics Grid -->
+                                    <div class="lm-ai-metrics-grid">
+                                        <h3>Performance Metrics</h3>
+                                        <p>Metrics data will display here based on AI response</p>
+                                    </div>
+
+                                    <!-- Notable Findings -->
+                                    <template lwc:if={notableFindings.length}>
+                                        <div class="lm-ai-dashboard__section">
+                                            <h3>Notable Findings</h3>
+                                            <template for:each={notableFindings} for:item="finding">
+                                                <div key={finding.finding} class="lm-ai-finding-card">
+                                                    <h4>{finding.finding}</h4>
+                                                    <p>{finding.impact}</p>
+                                                </div>
+                                            </template>
+                                        </div>
+                                    </template>
+
+                                    <!-- Actions -->
+                                    <div class="lm-ai-dashboard__actions">
+                                        <button class="lm-ai-btn lm-ai-btn--primary" onclick={openModal}>
+                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                                <circle cx="12" cy="12" r="10"/>
+                                                <circle cx="12" cy="12" r="3"/>
+                                                <line x1="12" y1="2" x2="12" y2="5"/>
+                                                <line x1="12" y1="19" x2="12" y2="22"/>
+                                                <line x1="2" y1="12" x2="5" y2="12"/>
+                                                <line x1="19" y1="12" x2="22" y2="12"/>
+                                            </svg>
+                                            New Analysis
+                                        </button>
+                                        <button class="lm-ai-btn lm-ai-btn--secondary" onclick={handlePrintReport}>
+                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                                <polyline points="6 9 6 2 18 2 18 9"/>
+                                                <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/>
+                                                <rect x="6" y="14" width="12" height="8"/>
+                                            </svg>
+                                            Export PDF
+                                        </button>
+                                        <button class="lm-ai-btn lm-ai-btn--ghost" onclick={toggleRawJson}>
+                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                                <polyline points="16 18 22 12 16 6"/>
+                                                <polyline points="8 6 2 12 8 18"/>
+                                            </svg>
+                                            {rawJsonButtonLabel}
+                                        </button>
+                                    </div>
+
+                                    <template lwc:if={showRawJson}>
+                                        <div class="lm-ai-dashboard__raw">
+                                            <pre>{analysisContent}</pre>
+                                        </div>
+                                    </template>
+                                </div>
+                            </template>
+                            <!-- End Metrics Dashboard View -->
+
+                            <!-- COMPLIANCE CHECK VIEW -->
+                            <template lwc:if={isComplianceCheck}>
+                                <div class="lm-ai-dashboard">
+                                    <div class="lm-ai-dashboard__header">
+                                        <div class="lm-ai-dashboard__risk-badge" data-risk={complianceStatus}>
+                                            <span class="lm-ai-dashboard__risk-label">Compliance Status</span>
+                                            <span class="lm-ai-dashboard__risk-score">{complianceStatus}</span>
+                                        </div>
+                                    </div>
+
+                                    <!-- Compliance Concerns -->
+                                    <template lwc:if={complianceConcerns.length}>
+                                        <div class="lm-ai-dashboard__red-flags">
+                                            <h3><lightning-icon icon-name="utility:error" size="x-small"></lightning-icon> Compliance Concerns</h3>
+                                            <ul>
+                                                <template for:each={complianceConcerns} for:item="concern">
+                                                    <li key={concern}>{concern}</li>
+                                                </template>
+                                            </ul>
+                                        </div>
+                                    </template>
+
+                                    <!-- Policy Issues -->
+                                    <template lwc:if={policyIssues.length}>
+                                        <div class="lm-ai-dashboard__section">
+                                            <h3>Policy Adherence Issues</h3>
+                                            <ul class="lm-ai-list">
+                                                <template for:each={policyIssues} for:item="issue">
+                                                    <li key={issue}>{issue}</li>
+                                                </template>
+                                            </ul>
+                                        </div>
+                                    </template>
+
+                                    <!-- Documentation Gaps -->
+                                    <template lwc:if={documentationGaps.length}>
+                                        <div class="lm-ai-dashboard__section">
+                                            <h3>Documentation Gaps</h3>
+                                            <ul class="lm-ai-list">
+                                                <template for:each={documentationGaps} for:item="gap">
+                                                    <li key={gap}>{gap}</li>
+                                                </template>
+                                            </ul>
+                                        </div>
+                                    </template>
+
+                                    <!-- Remediation Recommendations -->
+                                    <template lwc:if={remediationRecommendations.length}>
+                                        <div class="lm-ai-dashboard__recommendations">
+                                            <h3>Remediation Recommendations</h3>
+                                            <template for:each={remediationRecommendations} for:item="rec">
+                                                <div key={rec.recommendation} class="lm-ai-recommendation">
+                                                    <div class="lm-ai-recommendation__header">
+                                                        <span class="lm-ai-recommendation__badge" data-priority={rec.priority}>{rec.priority}</span>
+                                                    </div>
+                                                    <div class="lm-ai-recommendation__text">{rec.recommendation}</div>
+                                                </div>
+                                            </template>
+                                        </div>
+                                    </template>
+
+                                    <!-- Actions -->
+                                    <div class="lm-ai-dashboard__actions">
+                                        <button class="lm-ai-btn lm-ai-btn--primary" onclick={openModal}>
+                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                                <circle cx="12" cy="12" r="10"/>
+                                                <circle cx="12" cy="12" r="3"/>
+                                                <line x1="12" y1="2" x2="12" y2="5"/>
+                                                <line x1="12" y1="19" x2="12" y2="22"/>
+                                                <line x1="2" y1="12" x2="5" y2="12"/>
+                                                <line x1="19" y1="12" x2="22" y2="12"/>
+                                            </svg>
+                                            New Analysis
+                                        </button>
+                                        <button class="lm-ai-btn lm-ai-btn--secondary" onclick={handlePrintReport}>
+                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                                <polyline points="6 9 6 2 18 2 18 9"/>
+                                                <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/>
+                                                <rect x="6" y="14" width="12" height="8"/>
+                                            </svg>
+                                            Export PDF
+                                        </button>
+                                        <button class="lm-ai-btn lm-ai-btn--ghost" onclick={toggleRawJson}>
+                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                                <polyline points="16 18 22 12 16 6"/>
+                                                <polyline points="8 6 2 12 8 18"/>
+                                            </svg>
+                                            {rawJsonButtonLabel}
+                                        </button>
+                                    </div>
+
+                                    <template lwc:if={showRawJson}>
+                                        <div class="lm-ai-dashboard__raw">
+                                            <pre>{analysisContent}</pre>
+                                        </div>
+                                    </template>
+                                </div>
+                            </template>
+                            <!-- End Compliance Check View -->
+
+                        </template>
+
+                        <!-- Error State -->
+                        <template lwc:if={hasError}>
+                            <div class="lm-ai-error" role="alert" aria-live="assertive">
+                                <lightning-icon icon-name="utility:error" size="large"></lightning-icon>
+                                <h3>Analysis Failed</h3>
+                                <p>{errorMessage}</p>
+                            </div>
+                        </template>
+                    </template>
+                </div>
+            </div>
+        </section>
+    </template>
+</template>

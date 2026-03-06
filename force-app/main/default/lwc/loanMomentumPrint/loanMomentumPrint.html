@@ -1,0 +1,864 @@
+<template>
+    <div class="print-container">
+        <!-- PRINT CONTROLS (hidden when printing) -->
+        <div class="print-controls no-print">
+            <button class="btn-customize" onclick={handleOpenModal}>Customize Sections</button>
+            <button class="btn-print" onclick={handlePrint}>Download PDF</button>
+            <button class="btn-close" onclick={handleClose}>Close</button>
+        </div>
+
+        <!-- MODAL FOR SECTION SELECTION -->
+        <template lwc:if={showModal}>
+            <div class="modal-overlay no-print">
+                <div class="modal-container">
+                    <div class="modal-header">
+                        <div>
+                            <h2>Customize PDF Sections</h2>
+                            <p>Select which sections to include in your PDF</p>
+                        </div>
+                        <button class="btn-modal-close" onclick={handleCloseModal}>✕</button>
+                    </div>
+                    <div class="modal-body">
+                        <!-- Select All -->
+                        <div class="select-all-row">
+                            <label>
+                                <input type="checkbox" checked={allSelected} onchange={handleToggleAll} />
+                                Select All Sections
+                            </label>
+                            <span class="selected-count">{selectedSectionCount} of {totalSectionCount} selected</span>
+                        </div>
+
+                        <!-- Section Categories -->
+                        <template for:each={sectionOptions} for:item="cat">
+                            <div class="section-category" key={cat.categoryKey}>
+                                <div class="category-header">
+                                    <div class={cat.categoryIconClass}></div>
+                                    <h3 class="category-title">{cat.category}</h3>
+                                </div>
+                                <div class="section-options">
+                                    <template for:each={cat.items} for:item="item">
+                                        <label class="checkbox-item" key={item.key}>
+                                            <input
+                                                type="checkbox"
+                                                data-key={item.key}
+                                                checked={item.selected}
+                                                onchange={handleToggleSection}
+                                            />
+                                            <span class="checkbox-label">{item.label}</span>
+                                            <span class="checkbox-count">{item.count}</span>
+                                        </label>
+                                    </template>
+                                </div>
+                            </div>
+                        </template>
+                    </div>
+                    <div class="modal-footer">
+                        <button class="btn-cancel" onclick={handleCloseModal}>Cancel</button>
+                        <button class="btn-apply" onclick={handleApplySelections}>Apply &amp; Generate</button>
+                    </div>
+                </div>
+            </div>
+        </template>
+
+        <!-- LOADING STATE -->
+        <template lwc:if={isLoading}>
+            <div class="loading">Loading...</div>
+        </template>
+
+        <!-- ERROR STATE -->
+        <template lwc:if={error}>
+            <div class="error" role="alert" aria-live="assertive">{errorMessage}</div>
+        </template>
+
+        <!-- CONTENT -->
+        <template lwc:else>
+            <template lwc:if={isReady}>
+                <!-- HEADER -->
+                <header class="header">
+                    <div class="header-content">
+                        <div class="header-text">
+                            <h1>ChangeView Overview</h1>
+                            <p class="subtitle">Proposed vs Existing Comparison</p>
+                            <p class="date">Generated: {currentDate}</p>
+                        </div>
+                        <div class="header-logo">
+                            <img src="https://cdn.brandfetch.io/idRWoUqn37/theme/dark/logo.svg?c=1bxid64Mup7aczewSAYMX&t=1667780536864" alt="Logo" class="logo" />
+                        </div>
+                    </div>
+                </header>
+
+                <!-- PRODUCT PACKAGE SECTION -->
+                <template lwc:if={showProductPackage}>
+                    <section class="section pp-section">
+                        <!-- Product Package Fields -->
+                        <template lwc:if={showProductPackageFields}>
+                            <template lwc:if={productPackage.hasFields}>
+                                <table class="data-table pp-table">
+                                    <thead>
+                                        <tr class="section-header">
+                                            <th>PRODUCT PACKAGE</th>
+                                            <th>Value</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <template for:each={productPackage.fields} for:item="field">
+                                            <tr key={field.apiName}>
+                                                <td class="label-cell">{field.displayLabel}</td>
+                                                <td class="value-cell proposed">{field.value}</td>
+                                            </tr>
+                                        </template>
+                                    </tbody>
+                                </table>
+                            </template>
+                        </template>
+
+                        <!-- Product Package Sections -->
+                        <template lwc:if={showProductPackageSections}>
+                            <template lwc:if={productPackage.hasSections}>
+                                <template for:each={filteredProductPackageSections} for:item="ppSec">
+                                    <table class="data-table pp-table" key={ppSec.id}>
+                                        <thead>
+                                            <tr class="subsection-header">
+                                                <th>{ppSec.label}</th>
+                                                <th>Value</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <template lwc:if={ppSec.isFieldsType}>
+                                                <template for:each={ppSec.fields} for:item="f">
+                                                    <tr key={f.apiName}>
+                                                        <td class="label-cell">{f.displayLabel}</td>
+                                                        <td class="value-cell proposed">{f.value}</td>
+                                                    </tr>
+                                                </template>
+                                            </template>
+                                            <template lwc:if={ppSec.isRelatedType}>
+                                                <template for:each={ppSec.relatedRecords} for:item="rec">
+                                                    <tr class="record-divider" key={rec.id}>
+                                                        <td>Record {rec.recordIndex}</td>
+                                                        <td></td>
+                                                    </tr>
+                                                    <template for:each={rec.fields} for:item="rf">
+                                                        <tr key={rf.apiName}>
+                                                            <td class="label-cell indent-1">{rf.displayLabel}</td>
+                                                            <td class="value-cell proposed">{rf.value}</td>
+                                                        </tr>
+                                                    </template>
+                                                </template>
+                                            </template>
+                                        </tbody>
+                                    </table>
+                                </template>
+                            </template>
+                        </template>
+                    </section>
+                </template>
+
+                <!-- LOAN SUMMARY TABLE -->
+                <template lwc:if={hasLoanSummary}>
+                    <section class="section pp-section">
+                        <table class="data-table loan-summary-table">
+                            <thead>
+                                <tr class="section-header">
+                                    <th>Loan</th>
+                                    <th>Loan Name</th>
+                                    <th>GFID</th>
+                                    <th>Amount</th>
+                                    <th>Product</th>
+                                    <th>Page</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <template for:each={loanSummaryRows} for:item="row">
+                                    <tr key={row.rowKey}>
+                                        <td class="loan-letter">{row.letter}</td>
+                                        <td class="loan-name">{row.loanName}</td>
+                                        <td class="loan-gfid">{row.gfid}</td>
+                                        <td class="loan-amount">{row.amount}</td>
+                                        <td class="loan-product">{row.product}</td>
+                                        <td class="loan-page">{row.pageRef}</td>
+                                    </tr>
+                                </template>
+                            </tbody>
+                        </table>
+                    </section>
+                </template>
+
+                <!-- LOAN PAIRS -->
+                <template lwc:if={hasPairs}>
+                    <template for:each={filteredPairs} for:item="pair">
+                        <section class="section loan-section" key={pair.proposedLoanId}>
+                            <!-- LOAN HEADER & FIELDS -->
+                            <template lwc:if={showLoanFields}>
+                                <template lwc:if={pair.hasFields}>
+                                    <table class="data-table comparison-table">
+                                        <thead>
+                                            <tr class="section-header loan-header">
+                                                <th>LOAN {pair.loanLetter}</th>
+                                                <th>Proposed</th>
+                                                <template lwc:if={pair.hasExistingLoan}>
+                                                    <th>Existing</th>
+                                                </template>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <template for:each={pair.fields} for:item="lf">
+                                                <tr key={lf.apiName} class={lf.rowClass}>
+                                                    <td class="label-cell">{lf.displayLabel}</td>
+                                                    <td class="value-cell proposed">
+                                                        <!-- Only show changed styling if there's an existing loan to compare -->
+                                                        <template lwc:if={pair.hasExistingLoan}>
+                                                            <template lwc:if={lf.isDifferent}>
+                                                                <span class="changed">{lf.proposedValue}</span>
+                                                            </template>
+                                                            <template lwc:else>
+                                                                {lf.proposedValue}
+                                                            </template>
+                                                        </template>
+                                                        <template lwc:else>
+                                                            {lf.proposedValue}
+                                                        </template>
+                                                    </td>
+                                                    <template lwc:if={pair.hasExistingLoan}>
+                                                        <td class="value-cell existing">
+                                                            <template lwc:if={lf.isDifferent}>
+                                                                <span class="changed">{lf.existingValue}</span>
+                                                            </template>
+                                                            <template lwc:else>
+                                                                {lf.existingValue}
+                                                            </template>
+                                                        </td>
+                                                    </template>
+                                                </tr>
+                                            </template>
+                                        </tbody>
+                                    </table>
+                                </template>
+                            </template>
+
+                            <!-- LOAN SECTIONS (grouped loan fields) -->
+                            <template lwc:if={showLoanSections}>
+                                <template lwc:if={pair.hasLoanSections}>
+                                    <template for:each={pair.loanSections} for:item="loanSec">
+                                        <table class="data-table comparison-table" key={loanSec.id}>
+                                            <thead>
+                                                <tr class="subsection-header">
+                                                    <th>{loanSec.label}</th>
+                                                    <th>Proposed</th>
+                                                    <template lwc:if={pair.hasExistingLoan}>
+                                                        <th>Existing</th>
+                                                    </template>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                <template for:each={loanSec.fields} for:item="lsf">
+                                                    <tr key={lsf.apiName}>
+                                                        <td class="label-cell">{lsf.displayLabel}</td>
+                                                        <td class="value-cell proposed">
+                                                            <template lwc:if={pair.hasExistingLoan}>
+                                                                <template lwc:if={lsf.isDifferent}>
+                                                                    <span class="changed">{lsf.proposedValue}</span>
+                                                                </template>
+                                                                <template lwc:else>
+                                                                    {lsf.proposedValue}
+                                                                </template>
+                                                            </template>
+                                                            <template lwc:else>
+                                                                {lsf.proposedValue}
+                                                            </template>
+                                                        </td>
+                                                        <template lwc:if={pair.hasExistingLoan}>
+                                                            <td class="value-cell existing">
+                                                                <template lwc:if={lsf.isDifferent}>
+                                                                    <span class="changed">{lsf.existingValue}</span>
+                                                                </template>
+                                                                <template lwc:else>
+                                                                    {lsf.existingValue}
+                                                                </template>
+                                                            </td>
+                                                        </template>
+                                                    </tr>
+                                                </template>
+                                            </tbody>
+                                        </table>
+                                    </template>
+                                </template>
+                            </template>
+
+                            <!-- LEVEL 1 SECTIONS (Proposed vs Existing side by side) -->
+                            <template lwc:if={showLevel1Sections}>
+                                <template lwc:if={pair.hasLevel1Sections}>
+                                    <template for:each={pair.level1Sections} for:item="l1">
+                                        <table class="data-table comparison-table" key={l1.id}>
+                                            <thead>
+                                                <tr class="subsection-header">
+                                                    <th>{l1.label}</th>
+                                                    <th>Proposed</th>
+                                                    <template lwc:if={pair.hasExistingLoan}>
+                                                        <th>Existing</th>
+                                                    </template>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                <!-- Iterate through matched record pairs -->
+                                                <template for:each={l1.matchedRecords} for:item="matched">
+                                                    <tr class="record-divider" key={matched.recordKey}>
+                                                        <td>Record {matched.recordIndex}</td>
+                                                        <td class="proposed"></td>
+                                                        <template lwc:if={pair.hasExistingLoan}>
+                                                            <td class="existing"></td>
+                                                        </template>
+                                                    </tr>
+                                                    <template for:each={matched.fields} for:item="mf">
+                                                        <tr key={mf.fieldKey}>
+                                                            <td class="label-cell indent-1">{mf.displayLabel}</td>
+                                                            <td class="value-cell proposed">
+                                                                <template lwc:if={pair.hasExistingLoan}>
+                                                                    <template lwc:if={mf.isDifferent}>
+                                                                        <span class="changed">{mf.proposedValue}</span>
+                                                                    </template>
+                                                                    <template lwc:else>
+                                                                        {mf.proposedValue}
+                                                                    </template>
+                                                                </template>
+                                                                <template lwc:else>
+                                                                    {mf.proposedValue}
+                                                                </template>
+                                                            </td>
+                                                            <template lwc:if={pair.hasExistingLoan}>
+                                                                <td class="value-cell existing">
+                                                                    <template lwc:if={mf.isDifferent}>
+                                                                        <span class="changed">{mf.existingValue}</span>
+                                                                    </template>
+                                                                    <template lwc:else>
+                                                                        {mf.existingValue}
+                                                                    </template>
+                                                                </td>
+                                                            </template>
+                                                        </tr>
+                                                    </template>
+                                                </template>
+                                            </tbody>
+                                        </table>
+                                    </template>
+                                </template>
+                            </template>
+
+                            <!-- LEVEL 3 SECTIONS (Proposed vs Existing side by side) -->
+                            <template lwc:if={showLevel3Sections}>
+                                <template lwc:if={pair.hasLevel3Sections}>
+                                    <template for:each={pair.level3Sections} for:item="l3">
+                                        <table class="data-table comparison-table" key={l3.id}>
+                                            <thead>
+                                                <tr class="subsection-header">
+                                                    <th>{l3.label}</th>
+                                                    <th>Proposed</th>
+                                                    <template lwc:if={pair.hasExistingLoan}>
+                                                        <th>Existing</th>
+                                                    </template>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                <template for:each={l3.matchedRecords} for:item="matched">
+                                                    <tr class="record-divider" key={matched.recordKey}>
+                                                        <td>Record {matched.recordIndex}</td>
+                                                        <td class="proposed"></td>
+                                                        <template lwc:if={pair.hasExistingLoan}>
+                                                            <td class="existing"></td>
+                                                        </template>
+                                                    </tr>
+                                                    <template for:each={matched.fields} for:item="mf">
+                                                        <tr key={mf.fieldKey}>
+                                                            <td class="label-cell indent-1">{mf.displayLabel}</td>
+                                                            <td class="value-cell proposed">
+                                                                <template lwc:if={pair.hasExistingLoan}>
+                                                                    <template lwc:if={mf.isDifferent}>
+                                                                        <span class="changed">{mf.proposedValue}</span>
+                                                                    </template>
+                                                                    <template lwc:else>
+                                                                        {mf.proposedValue}
+                                                                    </template>
+                                                                </template>
+                                                                <template lwc:else>
+                                                                    {mf.proposedValue}
+                                                                </template>
+                                                            </td>
+                                                            <template lwc:if={pair.hasExistingLoan}>
+                                                                <td class="value-cell existing">
+                                                                    <template lwc:if={mf.isDifferent}>
+                                                                        <span class="changed">{mf.existingValue}</span>
+                                                                    </template>
+                                                                    <template lwc:else>
+                                                                        {mf.existingValue}
+                                                                    </template>
+                                                                </td>
+                                                            </template>
+                                                        </tr>
+                                                    </template>
+                                                    <!-- Nested Children for Level 3 -->
+                                                    <template lwc:if={matched.hasNestedChildren}>
+                                                        <template for:each={matched.nestedChildren} for:item="nested">
+                                                            <tr class="nested-header" key={nested.childKey}>
+                                                                <td class="indent-1">Child {nested.childIndex}</td>
+                                                                <td class="proposed"></td>
+                                                                <template lwc:if={pair.hasExistingLoan}>
+                                                                    <td class="existing"></td>
+                                                                </template>
+                                                            </tr>
+                                                            <template for:each={nested.fields} for:item="nf">
+                                                                <tr key={nf.fieldKey}>
+                                                                    <td class="label-cell indent-2">{nf.displayLabel}</td>
+                                                                    <td class="value-cell proposed">
+                                                                        <template lwc:if={pair.hasExistingLoan}>
+                                                                            <template lwc:if={nf.isDifferent}>
+                                                                                <span class="changed">{nf.proposedValue}</span>
+                                                                            </template>
+                                                                            <template lwc:else>
+                                                                                {nf.proposedValue}
+                                                                            </template>
+                                                                        </template>
+                                                                        <template lwc:else>
+                                                                            {nf.proposedValue}
+                                                                        </template>
+                                                                    </td>
+                                                                    <template lwc:if={pair.hasExistingLoan}>
+                                                                        <td class="value-cell existing">
+                                                                            <template lwc:if={nf.isDifferent}>
+                                                                                <span class="changed">{nf.existingValue}</span>
+                                                                            </template>
+                                                                            <template lwc:else>
+                                                                                {nf.existingValue}
+                                                                            </template>
+                                                                        </td>
+                                                                    </template>
+                                                                </tr>
+                                                            </template>
+                                                        </template>
+                                                    </template>
+                                                </template>
+                                            </tbody>
+                                        </table>
+                                    </template>
+                                </template>
+                            </template>
+
+                            <!-- LEVEL 4 SECTIONS (Collateral - Proposed vs Existing side by side) -->
+                            <template lwc:if={showLevel4Sections}>
+                                <template lwc:if={pair.hasLevel4Sections}>
+                                    <template for:each={pair.level4Sections} for:item="l4">
+                                        <table class="data-table comparison-table" key={l4.id}>
+                                            <thead>
+                                                <tr class="subsection-header">
+                                                    <th>{l4.label}</th>
+                                                    <th>Proposed</th>
+                                                    <template lwc:if={pair.hasExistingLoan}>
+                                                        <th>Existing</th>
+                                                    </template>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                <template for:each={l4.matchedRecords} for:item="matched">
+                                                    <!-- Pledge Header -->
+                                                    <tr class="record-divider" key={matched.recordKey}>
+                                                        <td>Pledge {matched.recordIndex}</td>
+                                                        <td class="proposed"></td>
+                                                        <template lwc:if={pair.hasExistingLoan}>
+                                                            <td class="existing"></td>
+                                                        </template>
+                                                    </tr>
+                                                    <!-- Pledge Fields -->
+                                                    <template for:each={matched.fields} for:item="pf">
+                                                        <tr key={pf.fieldKey}>
+                                                            <td class="label-cell indent-1">{pf.displayLabel}</td>
+                                                            <td class="value-cell proposed">
+                                                                <template lwc:if={pair.hasExistingLoan}>
+                                                                    <template lwc:if={pf.isDifferent}>
+                                                                        <span class="changed">{pf.proposedValue}</span>
+                                                                    </template>
+                                                                    <template lwc:else>
+                                                                        {pf.proposedValue}
+                                                                    </template>
+                                                                </template>
+                                                                <template lwc:else>
+                                                                    {pf.proposedValue}
+                                                                </template>
+                                                            </td>
+                                                            <template lwc:if={pair.hasExistingLoan}>
+                                                                <td class="value-cell existing">
+                                                                    <template lwc:if={pf.isDifferent}>
+                                                                        <span class="changed">{pf.existingValue}</span>
+                                                                    </template>
+                                                                    <template lwc:else>
+                                                                        {pf.existingValue}
+                                                                    </template>
+                                                                </td>
+                                                            </template>
+                                                        </tr>
+                                                    </template>
+
+                                                    <!-- Collateral Section -->
+                                                    <template lwc:if={matched.hasCollateral}>
+                                                        <tr class="collateral-header" key={matched.collateralKey}>
+                                                            <td class="indent-1">COLLATERAL</td>
+                                                            <td class="proposed"></td>
+                                                            <template lwc:if={pair.hasExistingLoan}>
+                                                                <td class="existing"></td>
+                                                            </template>
+                                                        </tr>
+                                                        <template for:each={matched.collateralFields} for:item="cf">
+                                                            <tr key={cf.fieldKey}>
+                                                                <td class="label-cell indent-2">{cf.displayLabel}</td>
+                                                                <td class="value-cell proposed">
+                                                                    <template lwc:if={pair.hasExistingLoan}>
+                                                                        <template lwc:if={cf.isDifferent}>
+                                                                            <span class="changed">{cf.proposedValue}</span>
+                                                                        </template>
+                                                                        <template lwc:else>
+                                                                            {cf.proposedValue}
+                                                                        </template>
+                                                                    </template>
+                                                                    <template lwc:else>
+                                                                        {cf.proposedValue}
+                                                                    </template>
+                                                                </td>
+                                                                <template lwc:if={pair.hasExistingLoan}>
+                                                                    <td class="value-cell existing">
+                                                                        <template lwc:if={cf.isDifferent}>
+                                                                            <span class="changed">{cf.existingValue}</span>
+                                                                        </template>
+                                                                        <template lwc:else>
+                                                                            {cf.existingValue}
+                                                                        </template>
+                                                                    </td>
+                                                                </template>
+                                                            </tr>
+                                                        </template>
+
+                                                        <!-- Owners -->
+                                                        <template lwc:if={matched.hasOwners}>
+                                                            <tr class="nested-section-header" key={matched.ownersKey}>
+                                                                <td class="indent-2">{matched.ownersLabel}</td>
+                                                                <td class="proposed"></td>
+                                                                <template lwc:if={pair.hasExistingLoan}>
+                                                                    <td class="existing"></td>
+                                                                </template>
+                                                            </tr>
+                                                            <template for:each={matched.owners} for:item="owner">
+                                                                <tr class="nested-header" key={owner.ownerKey}>
+                                                                    <td class="indent-2">Owner {owner.ownerIndex}</td>
+                                                                    <td class="proposed"></td>
+                                                                    <template lwc:if={pair.hasExistingLoan}>
+                                                                        <td class="existing"></td>
+                                                                    </template>
+                                                                </tr>
+                                                                <template for:each={owner.fields} for:item="of">
+                                                                    <tr key={of.fieldKey}>
+                                                                        <td class="label-cell indent-3">{of.displayLabel}</td>
+                                                                        <td class="value-cell proposed">
+                                                                            <template lwc:if={pair.hasExistingLoan}>
+                                                                                <template lwc:if={of.isDifferent}>
+                                                                                    <span class="changed">{of.proposedValue}</span>
+                                                                                </template>
+                                                                                <template lwc:else>
+                                                                                    {of.proposedValue}
+                                                                                </template>
+                                                                            </template>
+                                                                            <template lwc:else>
+                                                                                {of.proposedValue}
+                                                                            </template>
+                                                                        </td>
+                                                                        <template lwc:if={pair.hasExistingLoan}>
+                                                                            <td class="value-cell existing">
+                                                                                <template lwc:if={of.isDifferent}>
+                                                                                    <span class="changed">{of.existingValue}</span>
+                                                                                </template>
+                                                                                <template lwc:else>
+                                                                                    {of.existingValue}
+                                                                                </template>
+                                                                            </td>
+                                                                        </template>
+                                                                    </tr>
+                                                                </template>
+                                                            </template>
+                                                        </template>
+
+                                                        <!-- Assets/Groups -->
+                                                        <template lwc:if={matched.hasGroups}>
+                                                            <tr class="nested-section-header" key={matched.groupsKey}>
+                                                                <td class="indent-2">{matched.groupsLabel}</td>
+                                                                <td class="proposed"></td>
+                                                                <template lwc:if={pair.hasExistingLoan}>
+                                                                    <td class="existing"></td>
+                                                                </template>
+                                                            </tr>
+                                                            <template for:each={matched.groups} for:item="asset">
+                                                                <tr class="nested-header" key={asset.assetKey}>
+                                                                    <td class="indent-2">Asset {asset.assetIndex}</td>
+                                                                    <td class="proposed"></td>
+                                                                    <template lwc:if={pair.hasExistingLoan}>
+                                                                        <td class="existing"></td>
+                                                                    </template>
+                                                                </tr>
+                                                                <template for:each={asset.fields} for:item="af">
+                                                                    <tr key={af.fieldKey}>
+                                                                        <td class="label-cell indent-3">{af.displayLabel}</td>
+                                                                        <td class="value-cell proposed">
+                                                                            <template lwc:if={pair.hasExistingLoan}>
+                                                                                <template lwc:if={af.isDifferent}>
+                                                                                    <span class="changed">{af.proposedValue}</span>
+                                                                                </template>
+                                                                                <template lwc:else>
+                                                                                    {af.proposedValue}
+                                                                                </template>
+                                                                            </template>
+                                                                            <template lwc:else>
+                                                                                {af.proposedValue}
+                                                                            </template>
+                                                                        </td>
+                                                                        <template lwc:if={pair.hasExistingLoan}>
+                                                                            <td class="value-cell existing">
+                                                                                <template lwc:if={af.isDifferent}>
+                                                                                    <span class="changed">{af.existingValue}</span>
+                                                                                </template>
+                                                                                <template lwc:else>
+                                                                                    {af.existingValue}
+                                                                                </template>
+                                                                            </td>
+                                                                        </template>
+                                                                    </tr>
+                                                                </template>
+                                                                <!-- Valuations under Asset -->
+                                                                <template lwc:if={asset.hasValuations}>
+                                                                    <tr class="valuation-header" key={asset.valuationsKey}>
+                                                                        <td class="indent-3">{asset.valuationsLabel}</td>
+                                                                        <td class="proposed"></td>
+                                                                        <template lwc:if={pair.hasExistingLoan}>
+                                                                            <td class="existing"></td>
+                                                                        </template>
+                                                                    </tr>
+                                                                    <template for:each={asset.valuations} for:item="val">
+                                                                        <tr class="nested-header" key={val.valKey}>
+                                                                            <td class="indent-3">Valuation {val.valIndex}</td>
+                                                                            <td class="proposed"></td>
+                                                                            <template lwc:if={pair.hasExistingLoan}>
+                                                                                <td class="existing"></td>
+                                                                            </template>
+                                                                        </tr>
+                                                                        <template for:each={val.fields} for:item="vf">
+                                                                            <tr key={vf.fieldKey}>
+                                                                                <td class="label-cell indent-4">{vf.displayLabel}</td>
+                                                                                <td class="value-cell proposed">
+                                                                                    <template lwc:if={pair.hasExistingLoan}>
+                                                                                        <template lwc:if={vf.isDifferent}>
+                                                                                            <span class="changed">{vf.proposedValue}</span>
+                                                                                        </template>
+                                                                                        <template lwc:else>
+                                                                                            {vf.proposedValue}
+                                                                                        </template>
+                                                                                    </template>
+                                                                                    <template lwc:else>
+                                                                                        {vf.proposedValue}
+                                                                                    </template>
+                                                                                </td>
+                                                                                <template lwc:if={pair.hasExistingLoan}>
+                                                                                    <td class="value-cell existing">
+                                                                                        <template lwc:if={vf.isDifferent}>
+                                                                                            <span class="changed">{vf.existingValue}</span>
+                                                                                        </template>
+                                                                                        <template lwc:else>
+                                                                                            {vf.existingValue}
+                                                                                        </template>
+                                                                                    </td>
+                                                                                </template>
+                                                                            </tr>
+                                                                        </template>
+                                                                    </template>
+                                                                </template>
+                                                            </template>
+                                                        </template>
+
+                                                        <!-- Direct Valuations on Collateral -->
+                                                        <template lwc:if={matched.hasDirectValuations}>
+                                                            <tr class="nested-section-header" key={matched.directValuationsKey}>
+                                                                <td class="indent-2">{matched.directValuationsLabel}</td>
+                                                                <td class="proposed"></td>
+                                                                <template lwc:if={pair.hasExistingLoan}>
+                                                                    <td class="existing"></td>
+                                                                </template>
+                                                            </tr>
+                                                            <template for:each={matched.directValuations} for:item="val">
+                                                                <tr class="nested-header" key={val.valKey}>
+                                                                    <td class="indent-2">Valuation {val.valIndex}</td>
+                                                                    <td class="proposed"></td>
+                                                                    <template lwc:if={pair.hasExistingLoan}>
+                                                                        <td class="existing"></td>
+                                                                    </template>
+                                                                </tr>
+                                                                <template for:each={val.fields} for:item="vf">
+                                                                    <tr key={vf.fieldKey}>
+                                                                        <td class="label-cell indent-3">{vf.displayLabel}</td>
+                                                                        <td class="value-cell proposed">
+                                                                            <template lwc:if={pair.hasExistingLoan}>
+                                                                                <template lwc:if={vf.isDifferent}>
+                                                                                    <span class="changed">{vf.proposedValue}</span>
+                                                                                </template>
+                                                                                <template lwc:else>
+                                                                                    {vf.proposedValue}
+                                                                                </template>
+                                                                            </template>
+                                                                            <template lwc:else>
+                                                                                {vf.proposedValue}
+                                                                            </template>
+                                                                        </td>
+                                                                        <template lwc:if={pair.hasExistingLoan}>
+                                                                            <td class="value-cell existing">
+                                                                                <template lwc:if={vf.isDifferent}>
+                                                                                    <span class="changed">{vf.existingValue}</span>
+                                                                                </template>
+                                                                                <template lwc:else>
+                                                                                    {vf.existingValue}
+                                                                                </template>
+                                                                            </td>
+                                                                        </template>
+                                                                    </tr>
+                                                                </template>
+                                                            </template>
+                                                        </template>
+                                                    </template>
+                                                </template>
+                                            </tbody>
+                                        </table>
+                                    </template>
+                                </template>
+                            </template>
+
+                            <!-- CHILD LOANS SECTIONS (Limits/Sub-Limits) -->
+                            <template lwc:if={showChildLoansSections}>
+                                <template lwc:if={pair.hasChildLoansSections}>
+                                    <template for:each={pair.childLoansSections} for:item="clSection">
+                                        <template for:each={clSection.childLoanPairs} for:item="childPair">
+                                            <table class="data-table comparison-table" key={childPair.pairKey}>
+                                                <thead>
+                                                    <tr class="section-header loan-header">
+                                                        <th>{clSection.childType}: {childPair.proposedLoanName}</th>
+                                                        <th>Proposed</th>
+                                                        <template lwc:if={childPair.hasExistingChildLoan}>
+                                                            <th>Existing</th>
+                                                        </template>
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                                                    <!-- Child Loan Fields -->
+                                                    <template lwc:if={childPair.hasFields}>
+                                                        <template for:each={childPair.fields} for:item="clf">
+                                                            <tr key={clf.fieldKey}>
+                                                                <td class="label-cell">{clf.displayLabel}</td>
+                                                                <td class="value-cell proposed">
+                                                                    <template lwc:if={childPair.hasExistingChildLoan}>
+                                                                        <template lwc:if={clf.isDifferent}>
+                                                                            <span class="changed">{clf.proposedValue}</span>
+                                                                        </template>
+                                                                        <template lwc:else>
+                                                                            {clf.proposedValue}
+                                                                        </template>
+                                                                    </template>
+                                                                    <template lwc:else>
+                                                                        {clf.proposedValue}
+                                                                    </template>
+                                                                </td>
+                                                                <template lwc:if={childPair.hasExistingChildLoan}>
+                                                                    <td class="value-cell existing">
+                                                                        <template lwc:if={clf.isDifferent}>
+                                                                            <span class="changed">{clf.existingValue}</span>
+                                                                        </template>
+                                                                        <template lwc:else>
+                                                                            {clf.existingValue}
+                                                                        </template>
+                                                                    </td>
+                                                                </template>
+                                                            </tr>
+                                                        </template>
+                                                    </template>
+                                                </tbody>
+                                            </table>
+
+                                            <!-- Child Loan Level 1 Sections -->
+                                            <template lwc:if={childPair.hasLevel1Sections}>
+                                                <template for:each={childPair.level1Sections} for:item="cll1">
+                                                    <table class="data-table comparison-table" key={cll1.sectionKey}>
+                                                        <thead>
+                                                            <tr class="subsection-header">
+                                                                <th>{cll1.label}</th>
+                                                                <th>Proposed</th>
+                                                                <template lwc:if={childPair.hasExistingChildLoan}>
+                                                                    <th>Existing</th>
+                                                                </template>
+                                                            </tr>
+                                                        </thead>
+                                                        <tbody>
+                                                            <template for:each={cll1.matchedRecords} for:item="matched">
+                                                                <tr class="record-divider" key={matched.recordKey}>
+                                                                    <td>Record {matched.recordIndex}</td>
+                                                                    <td class="proposed"></td>
+                                                                    <template lwc:if={childPair.hasExistingChildLoan}>
+                                                                        <td class="existing"></td>
+                                                                    </template>
+                                                                </tr>
+                                                                <template for:each={matched.fields} for:item="mf">
+                                                                    <tr key={mf.fieldKey}>
+                                                                        <td class="label-cell indent-1">{mf.displayLabel}</td>
+                                                                        <td class="value-cell proposed">
+                                                                            <template lwc:if={childPair.hasExistingChildLoan}>
+                                                                                <template lwc:if={mf.isDifferent}>
+                                                                                    <span class="changed">{mf.proposedValue}</span>
+                                                                                </template>
+                                                                                <template lwc:else>
+                                                                                    {mf.proposedValue}
+                                                                                </template>
+                                                                            </template>
+                                                                            <template lwc:else>
+                                                                                {mf.proposedValue}
+                                                                            </template>
+                                                                        </td>
+                                                                        <template lwc:if={childPair.hasExistingChildLoan}>
+                                                                            <td class="value-cell existing">
+                                                                                <template lwc:if={mf.isDifferent}>
+                                                                                    <span class="changed">{mf.existingValue}</span>
+                                                                                </template>
+                                                                                <template lwc:else>
+                                                                                    {mf.existingValue}
+                                                                                </template>
+                                                                            </td>
+                                                                        </template>
+                                                                    </tr>
+                                                                </template>
+                                                            </template>
+                                                        </tbody>
+                                                    </table>
+                                                </template>
+                                            </template>
+                                        </template>
+                                    </template>
+                                </template>
+                            </template>
+                        </section>
+                    </template>
+                </template>
+            </template>
+        </template>
+
+        <!-- FOOTER -->
+        <footer class="footer">
+            <div class="footer-content">
+                <div class="footer-left">
+                    <span class="footer-company">ABN AMRO</span>
+                    <span class="footer-divider">|</span>
+                    <span class="footer-confidential">Confidential - Internal Use Only</span>
+                </div>
+                <div class="footer-right">
+                    <span class="page-number"></span>
+                </div>
+            </div>
+        </footer>
+    </div>
+</template>

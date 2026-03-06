@@ -1,0 +1,328 @@
+:host {
+    display: block;
+}
+
+/* ============================
+   ROOT LAYOUT
+   ============================ */
+
+.lm {
+    --abn-ink:#111216;
+    --abn-ink-soft:#3A3D46;
+    --abn-border:#E6E8EB;
+    --abn-muted:#F6F7F9;
+    --abn-green:#00694A;
+    --abn-yellow:#FFC845;
+    --abn-blue:#0051A3;
+    --abn-purple:#8B5CF6;
+
+    --gap-1:8px;
+    --gap-2:12px;
+    --gap-3:16px;
+    --gap-4:24px;
+    --radius:12px;
+
+    font-size:0.85rem;
+    color:var(--abn-ink);
+    background:#FFFFFF;
+    padding:var(--gap-3);
+}
+
+/* ============================
+   TOP BAR
+   ============================ */
+
+.lm__topbar {
+    display:flex;
+    justify-content:space-between;
+    align-items:flex-end;
+    gap:var(--gap-3);
+    padding-bottom:var(--gap-2);
+    border-bottom:1px solid var(--abn-border);
+    margin-bottom:var(--gap-3);
+}
+
+.lm__title {
+    display:flex;
+    flex-direction:column;
+    gap:4px;
+}
+
+.lm__eyebrow {
+    font-size:0.7rem;
+    text-transform:uppercase;
+    letter-spacing:0.12em;
+    color:var(--abn-ink-soft);
+}
+
+.lm__heading {
+    font-size:1.1rem;
+    font-weight:600;
+    margin:0;
+}
+
+.lm__subtitle {
+    margin:0;
+    color:var(--abn-ink-soft);
+    font-size:0.8rem;
+}
+
+.lm__subtitle--id code {
+    background:var(--abn-muted);
+    padding:2px 6px;
+    border-radius:6px;
+}
+
+/* ============================
+   GRID LAYOUT
+   ============================ */
+
+.lm__grid {
+    display:flex;
+    gap:var(--gap-3);
+    align-items:flex-start;
+}
+
+/* Main column: Product Package, Loan, Level 1, Level 2 */
+.lm__col--main {
+    flex:2 1 0;
+    min-width:0;
+}
+
+/* Side column: JSON Preview */
+.lm__col--side {
+    flex:1 1 0;
+    min-width:260px;
+    max-width:420px; /* keeps JSON card not wider than the column */
+}
+
+/* Stack on small screens */
+@media (max-width: 960px) {
+    .lm__grid {
+        flex-direction:column;
+    }
+    .lm__col--side {
+        max-width:none;
+        width:100%;
+    }
+}
+
+/* ============================
+   CARDS
+   ============================ */
+
+.lm-card {
+    background:#FFFFFF;
+    border-radius:var(--radius);
+    border:1px solid var(--abn-border);
+    padding:var(--gap-2) var(--gap-3);
+    margin-bottom:var(--gap-3);
+    box-shadow:0 10px 26px rgba(17,18,22,0.04);
+}
+
+/* Side JSON card: flex so body can grow */
+.lm-card--side {
+    display:flex;
+    flex-direction:column;
+}
+
+/* Card header with pills */
+.lm-card__header {
+    display:flex;
+    align-items:center; /* aligns title nicely with card body start */
+    gap:var(--gap-2);
+    margin-bottom:6px;  /* tighter so title lines up with table start */
+}
+
+/* Colored spines (explicit sizing so theyâ€™re visible again) */
+.lm-card__pill {
+    width:4px;
+    min-height:32px;
+    border-radius:999px;
+    background:var(--abn-border); /* fallback */
+}
+
+.lm-card__pill--pp {
+    background:var(--abn-blue);
+}
+.lm-card__pill--loan {
+    background:var(--abn-green);
+}
+.lm-card__pill--level1 {
+    background:var(--abn-yellow);
+}
+.lm-card__pill--level2 {
+    background:var(--abn-purple);
+}
+.lm-card__pill--level3 {
+    background:#0891b2; /* Teal/Cyan for Level 3 */
+}
+
+.lm-card__title {
+    font-size:0.95rem;
+    font-weight:600;
+    margin:0;
+}
+
+.lm-card__subtitle {
+    margin:2px 0 0 0;
+    font-size:0.8rem;
+    color:var(--abn-ink-soft);
+}
+
+/* Instructional text in admin view (above fields / tables) */
+.lm-card__instruction {
+    margin-top:4px;
+    font-size:0.78rem;
+    color:#6B7280; /* softer grey */
+}
+
+/* Card body â€“ generic */
+.lm-card__body {
+    margin-top:2px;
+    /* IMPORTANT: tables inside will scroll instead of bleeding */
+    overflow-x:auto;
+}
+
+/* Grid-like card body (loan config) */
+.lm-card__body--grid {
+    display:grid;
+    grid-template-columns:minmax(0, 1fr) minmax(0, 1fr);
+    gap:var(--gap-2) var(--gap-3);
+}
+
+.lm-field {
+    display:flex;
+    flex-direction:column;
+    gap:2px;
+}
+
+.lm-field--full {
+    grid-column:1 / -1;
+}
+
+.lm-field__label {
+    font-size:0.75rem;
+    color:var(--abn-ink-soft);
+}
+
+.lm-field__value {
+    font-size:0.8rem;
+    font-family:system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+/* ============================
+   TABLES (LEVEL1 / LEVEL2 CONFIG + Loans)
+   ============================ */
+
+.lm-table {
+    width:100%;
+    min-width:520px; /* prevents squashed columns; card will scroll instead */
+    border-collapse:collapse;
+    font-size:0.78rem;
+}
+
+.lm-table__head {
+    text-align:left;
+    padding:4px 6px;
+    border-bottom:1px solid var(--abn-border);
+    font-size:0.75rem;
+    color:var(--abn-ink-soft);
+}
+
+.lm-table__head--label {
+    width:26%;
+}
+
+.lm-table__label {
+    padding:6px 6px;
+    border-bottom:1px solid var(--abn-border);
+    font-weight:500;
+    color:var(--abn-ink);
+    vertical-align:top;
+    white-space:nowrap;
+}
+
+.lm-table__cell {
+    padding:6px 6px;
+    border-bottom:1px solid var(--abn-border);
+    color:var(--abn-ink-soft);
+    vertical-align:top;
+    word-break:break-word; /* long field lists wrap nicely */
+}
+
+.lm-table__instruction {
+    margin-top:4px;
+    font-size:0.75rem;
+    color:#6B7280;
+}
+
+/* ============================
+   EMPTY / ERROR STATES
+   ============================ */
+
+.lm__state {
+    border-radius:var(--radius);
+    border:1px solid var(--abn-border);
+    background:var(--abn-muted);
+    padding:var(--gap-2);
+    font-size:0.8rem;
+    margin-bottom:var(--gap-3);
+}
+
+.lm__state--error {
+    border-color:#FCA5A5;
+    background:#FEF2F2;
+}
+
+.lm__state-sub {
+    margin-top:2px;
+    color:var(--abn-ink-soft);
+}
+
+.lm__empty {
+    font-size:0.8rem;
+    color:var(--abn-ink-soft);
+}
+
+/* ============================
+   JSON PREVIEW (RIGHT COLUMN)
+   ============================ */
+
+/* Card body for JSON: grows down roughly as far as main content,
+   but doesnâ€™t get wider than its column and scrolls internally */
+.lm-card__body--code {
+    margin-top:4px;
+    padding:0;
+
+    /* Let it become "as long as" the main content without exploding the page.
+       Tied to viewport height so it feels balanced with the Level 2 card. */
+    max-height:calc(100vh - 260px);
+    overflow:auto; /* inner scroll (both directions as needed) */
+}
+
+/* Make the JSON feel like a code panel */
+.lm-card__body--code pre {
+    margin:0;
+    padding:10px 12px;
+    background:#050608;
+    color:#E5E7EB;
+    border-radius:0 0 var(--radius) var(--radius);
+    font-family:SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    font-size:0.72rem;
+    line-height:1.4;
+    white-space:pre;
+}
+
+/* Let long lines scroll horizontally instead of stretching the card */
+.lm-card__body--code code {
+    display:block;
+    white-space:pre;
+}
+
+/* On very small screens, still usable */
+@media (max-width: 768px) {
+    .lm-card__body--code {
+        max-height:260px;
+    }
+}

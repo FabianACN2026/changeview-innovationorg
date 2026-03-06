@@ -1,0 +1,1480 @@
+<template>
+    <section class="lmv">
+        <!-- =========================
+             HEADER
+        ========================== -->
+        <header class="lmv__topbar">
+            <div class="lmv__title">
+                <span class="lmv__eyebrow">ChangeView</span>
+                <h1 class="lmv__heading">Proposed vs Existing</h1>
+                <p class="lmv__subtitle">
+                    Side-by-side comparison of booked and proposed loans.
+                </p>
+
+                <!-- Last sync line with actions dropdown aligned -->
+                <div class="lmv__meta-row">
+                    <template lwc:if={hasLastSync}>
+                        <p class="lmv__meta">
+                            Last sync: {lastSyncDisplay}
+                        </p>
+                    </template>
+                    <template lwc:else>
+                        <p class="lmv__meta"></p>
+                    </template>
+
+                    <!-- ACTIONS DROPDOWN BUTTON -->
+                    <div class="lmv__actions">
+                        <lightning-button-menu
+                            alternative-text="ChangeView Actions"
+                            icon-name="utility:down"
+                            variant="brand"
+                            menu-alignment="right"
+                            class="lmv__action-menu"
+                            onselect={handleActionSelect}
+                            disabled={isBusy}
+                            label="ChangeView Actions"
+                        >
+                            <lightning-menu-item
+                                value="toggle"
+                                label={toggleLabel}
+                                icon-name="utility:switch"
+                            ></lightning-menu-item>
+                            <lightning-menu-item
+                                value="refresh"
+                                label="Update Loan Sync"
+                                icon-name="utility:refresh"
+                            ></lightning-menu-item>
+                            <lightning-menu-divider></lightning-menu-divider>
+                            <lightning-menu-item
+                                value="analyze_ai"
+                                label="Analyze with AI"
+                                icon-name="utility:target"
+                            ></lightning-menu-item>
+                            <lightning-menu-item
+                                value="generate"
+                                label="Generate Overview"
+                                icon-name="utility:pdf_ext"
+                            ></lightning-menu-item>
+                        </lightning-button-menu>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- =========================
+             LOADING BAR (GLOBAL)
+        ========================== -->
+        <template lwc:if={isBusy}>
+            <div class="lmv__progress">
+                <div class="lmv__progress-track">
+                    <div class="lmv__progress-indicator"></div>
+                </div>
+            </div>
+        </template>
+
+        <!-- =========================
+             STATES
+        ========================== -->
+        <template lwc:if={error}>
+            <div class="lmv__state lmv__state--error" role="alert" aria-live="assertive">
+                <p><strong>Unable to load loan comparison.</strong></p>
+                <p>{errorMessage}</p>
+            </div>
+        </template>
+
+        <template lwc:else>
+
+            <template lwc:if={hasPairs}>
+                <div class="lmv__grid">
+
+                     <!-- =========================
+                         PRODUCT PACKAGE CARD (SHOWN ONCE, ONLY IN "SHOW ALL FIELDS" MODE)
+                    ========================== -->
+                    <template lwc:if={showAllFields}>
+                        <template lwc:if={hasProductPackage}>
+                            <article class="lmv-card lmv-card--pp">
+                                <div class="lmv-card__body">
+                                    <div class="lmv-section-title">Product Package</div>
+
+                                    <!-- Instructional text -->
+                                    <template lwc:if={productPackage.instructionalText}>
+                                        <p class="lmv-instruction">
+                                            {productPackage.instructionalText}
+                                        </p>
+                                    </template>
+
+                                    <!-- Product Package fields table -->
+                                    <table class="lmv-table lmv-table--pp" aria-label="Product Package details">
+                                        <thead>
+                                            <tr class="lmv-table__head-row">
+                                                <th class="lmv-table__head lmv-table__head--label"></th>
+                                                <th class="lmv-table__head lmv-table__head--pp-value">
+                                                    <div class="lmv-head-col">
+                                                        <div class="lmv-head-col__label">Value</div>
+                                                        <div class="lmv-head-col__meta">
+                                                            <span class="lmv-head-col__meta-primary">
+                                                                {productPackage.name}
+                                                            </span>
+                                                        </div>
+                                                    </div>
+                                                </th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <template for:each={productPackage.fields} for:item="field">
+                                                <tr key={field.apiName}>
+                                                    <th scope="row" class="lmv-table__label">
+                                                        {field.displayLabel}
+                                                        <template lwc:if={field.helpText}>
+                                                            <span class="lmv-help-icon">
+                                                                <lightning-helptext content={field.helpText}></lightning-helptext>
+                                                            </span>
+                                                        </template>
+                                                    </th>
+                                                    <td class="lmv-table__cell lmv-table__cell--pp-value">
+                                                        {field.value}
+                                                    </td>
+                                                </tr>
+                                            </template>
+                                        </tbody>
+                                    </table>
+
+                                    <!-- =========================
+                                         PRODUCT PACKAGE SECTIONS (only in "Show All Fields" mode)
+                                    ========================== -->
+                                    <template lwc:if={productPackage.hasSections}>
+                                        <template for:each={productPackage.sections} for:item="ppSec">
+                                            <section key={ppSec.id} class="lmv-pp-section">
+                                                <div class="lmv-subsection__title">{ppSec.label}</div>
+
+                                                <!-- Instructional text -->
+                                                <template lwc:if={ppSec.instructionalText}>
+                                                    <p class="lmv-instruction">{ppSec.instructionalText}</p>
+                                                </template>
+
+                                                <!-- FIELDS type: grouped PP fields -->
+                                                <template lwc:if={ppSec.isFieldsType}>
+                                                    <table class="lmv-table lmv-table--pp" aria-label="Product Package section fields">
+                                                        <tbody>
+                                                            <template for:each={ppSec.fields} for:item="f">
+                                                                <tr key={f.apiName}>
+                                                                    <th scope="row" class="lmv-table__label">
+                                                                        {f.displayLabel}
+                                                                        <template lwc:if={f.helpText}>
+                                                                            <span class="lmv-help-icon">
+                                                                                <lightning-helptext content={f.helpText}></lightning-helptext>
+                                                                            </span>
+                                                                        </template>
+                                                                    </th>
+                                                                    <td class="lmv-table__cell lmv-table__cell--pp-value">
+                                                                        {f.value}
+                                                                    </td>
+                                                                </tr>
+                                                            </template>
+                                                        </tbody>
+                                                    </table>
+                                                </template>
+
+                                               <!-- RELATED type: child records from related object -->
+                                                <template lwc:if={ppSec.isRelatedType}>
+                                                    <div class="lmv-subsection__grid">
+                                                        <!-- Spacer for label column -->
+                                                        <div class="lmv-subsection__spacer"></div>
+
+                                                        <!-- Single column with blue spine -->
+                                                        <div class="lmv-subsection__col lmv-subsection__col--pp-single">
+                                                            <div class="lmv-subsection__col-header">Value</div>
+
+                                                            <template lwc:if={ppSec.hasRecords}>
+                                                                <template for:each={ppSec.relatedRecords} for:item="rec">
+                                                                    <article key={rec.id} class="lmv-subrecord">
+                                                                        <template for:each={rec.fields} for:item="rf">
+                                                                            <div key={rf.apiName} class="lmv-subrecord__row">
+                                                                                <div class="lmv-subrecord__label">
+                                                                                    {rf.displayLabel}
+                                                                                    <template lwc:if={rf.helpText}>
+                                                                                        <span class="lmv-help-icon">
+                                                                                            <lightning-helptext content={rf.helpText}></lightning-helptext>
+                                                                                        </span>
+                                                                                    </template>
+                                                                                </div>
+                                                                                <div class="lmv-subrecord__value">{rf.value}</div>
+                                                                            </div>
+                                                                        </template>
+                                                                    </article>
+                                                                </template>
+                                                            </template>
+
+                                                            <template lwc:else>
+                                                                <div class="lmv-subrecord lmv-subrecord--empty">
+                                                                    No {ppSec.label} records found.
+                                                                </div>
+                                                            </template>
+                                                        </div>
+                                                    </div>
+                                                </template>
+                                            </section>
+                                        </template>
+                                    </template>
+                                </div>
+                            </article>
+                        </template>
+                    </template>
+
+                    <!-- =========================
+                         CARD FOR EACH LOAN PAIR
+                    ========================== -->
+                    <template for:each={pairs} for:item="pair">
+                        <article key={pair.proposedLoanId} class="lmv-card">
+                            <div class="lmv-card__body">
+
+                                <!-- =========================
+                                     LOAN DETAILS HEADER
+                                ========================== -->
+                                <div class="lmv-section-title">Loan Details</div>
+
+                                <!-- Loan-level instructional text -->
+                                <template lwc:if={pair.loanInstructionalText}>
+                                    <p class="lmv-instruction">
+                                        {pair.loanInstructionalText}
+                                    </p>
+                                </template>
+
+                                <!-- =========================
+                                     MAIN LOAN DETAILS TABLE
+                                     (Proposed Ã¢â€ â€™ Existing)
+                                ========================== -->
+                                <table class="lmv-table" aria-label="Loan comparison">
+                                    <thead>
+                                        <tr class="lmv-table__head-row">
+
+                                            <!-- Empty label column -->
+                                            <th class="lmv-table__head lmv-table__head--label"></th>
+
+                                            <!-- CASE 1: Proposed + Existing -->
+                                            <template lwc:if={pair.existingLoanId}>
+                                                <!-- Proposed (left) -->
+                                                <th class="lmv-table__head lmv-table__head--proposed">
+                                                    <div class="lmv-head-col">
+                                                        <div class="lmv-head-col__label">Proposed</div>
+                                                        <div class="lmv-head-col__meta">
+                                                            <span class="lmv-head-col__meta-primary">
+                                                                {pair.proposedCreatedDateLabel}
+                                                            </span>
+                                                        </div>
+                                                    </div>
+                                                </th>
+
+                                                <!-- Existing (right) -->
+                                                <th class="lmv-table__head lmv-table__head--existing">
+                                                    <div class="lmv-head-col">
+                                                        <div class="lmv-head-col__label">Existing</div>
+                                                        <div class="lmv-head-col__meta">
+                                                            <span class="lmv-head-col__meta-primary">
+                                                                {pair.existingCreatedDateLabel}
+                                                            </span>
+                                                        </div>
+                                                    </div>
+                                                </th>
+                                            </template>
+
+                                            <!-- CASE 2: Proposed only (new origination, no renewal) -->
+                                            <template lwc:else>
+                                                <th class="lmv-table__head lmv-table__head--proposed lmv-table__head--single">
+                                                    <div class="lmv-head-col">
+                                                        <div class="lmv-head-col__label">Proposed</div>
+                                                        <div class="lmv-head-col__meta">
+                                                            <span class="lmv-head-col__meta-primary">
+                                                                {pair.proposedCreatedDateLabel}
+                                                            </span>
+                                                        </div>
+                                                    </div>
+                                                </th>
+                                            </template>
+                                        </tr>
+                                    </thead>
+
+                                    <tbody>
+
+                                        <!-- =========================
+                                             SHOW ALL FIELDS
+                                        ========================== -->
+                                        <template lwc:if={showAllFields}>
+                                            <template for:each={pair.fields} for:item="field">
+                                                <tr key={field.apiName} data-changed={field.isDifferent}>
+                                                    <th scope="row" class="lmv-table__label">
+                                                        {field.displayLabel}
+                                                        <template lwc:if={field.helpText}>
+                                                            <span class="lmv-help-icon">
+                                                                <lightning-helptext content={field.helpText}></lightning-helptext>
+                                                            </span>
+                                                        </template>
+                                                    </th>
+
+                                                    <!-- Proposed value (always present column) -->
+                                                    <td class="lmv-table__cell lmv-table__cell--proposed">
+                                                        {field.proposedValue}
+                                                    </td>
+
+                                                    <!-- Existing value only if there is an existing loan -->
+                                                    <template lwc:if={pair.existingLoanId}>
+                                                        <td class="lmv-table__cell lmv-table__cell--existing">
+                                                            {field.existingValue}
+                                                        </td>
+                                                    </template>
+                                                </tr>
+                                            </template>
+                                        </template>
+
+                                        <!-- =========================
+                                             SHOW ONLY CHANGES
+                                        ========================== -->
+                                        <template lwc:else>
+
+                                            <template for:each={pair.fields} for:item="field">
+                                                <template lwc:if={field.isDifferent}>
+                                                    <tr key={field.apiName} data-changed={field.isDifferent}>
+                                                        <th scope="row" class="lmv-table__label">
+                                                            {field.displayLabel}
+                                                            <template lwc:if={field.helpText}>
+                                                                <span class="lmv-help-icon">
+                                                                    <lightning-helptext content={field.helpText}></lightning-helptext>
+                                                                </span>
+                                                            </template>
+                                                        </th>
+
+                                                        <!-- Proposed value -->
+                                                        <td class="lmv-table__cell lmv-table__cell--proposed">
+                                                            {field.proposedValue}
+                                                        </td>
+
+                                                        <!-- Existing value if loan exists -->
+                                                        <template lwc:if={pair.existingLoanId}>
+                                                            <td class="lmv-table__cell lmv-table__cell--existing">
+                                                                {field.existingValue}
+                                                            </td>
+                                                        </template>
+                                                    </tr>
+                                                </template>
+                                            </template>
+
+                                            <template lwc:if={pair.noDifferences}>
+                                                <tr>
+                                                    <!-- CASE 1: Proposed + Existing -->
+                                                    <template lwc:if={pair.existingLoanId}>
+                                                        <td
+                                                            colspan="3"
+                                                            class="lmv-table__cell lmv-table__cell--nochanges"
+                                                        >
+                                                            No material differences have been identified between the
+                                                            existing and proposed loan parameters for this comparison.
+                                                        </td>
+                                                    </template>
+
+                                                    <!-- CASE 2: Proposed only -->
+                                                    <template lwc:else>
+                                                        <td
+                                                            colspan="2"
+                                                            class="lmv-table__cell lmv-table__cell--nochanges"
+                                                        >
+                                                            No material differences have been identified between the
+                                                            existing and proposed loan parameters for this comparison.
+                                                        </td>
+                                                    </template>
+                                                </tr>
+                                            </template>
+                                        </template>
+
+                                    </tbody>
+                                </table>
+                        
+                            </div>
+
+                            <!-- =========================
+                                 LOAN SECTIONS (grouped loan fields with Proposed vs Existing)
+                            ========================== -->
+                            <template lwc:if={pair.loanSections}>
+                                <template for:each={pair.loanSections} for:item="loanSec">
+                                    <template lwc:if={loanSec.showSection}>
+                                        <section key={loanSec.id} class="lmv-subsection">
+                                            <div class="lmv-subsection__title">{loanSec.label}</div>
+
+                                            <!-- Instructional text -->
+                                            <template lwc:if={loanSec.instructionalText}>
+                                                <p class="lmv-instruction">{loanSec.instructionalText}</p>
+                                            </template>
+
+                                            <!-- CASE 1: Both Proposed and Existing loan -->
+                                            <template lwc:if={pair.existingLoanId}>
+                                                <table class="lmv-table" aria-label="Loan section comparison">
+                                                    <tbody>
+                                                        <!-- Show All Fields mode -->
+                                                        <template lwc:if={showAllFields}>
+                                                            <template for:each={loanSec.fields} for:item="sf">
+                                                                <tr key={sf.apiName} data-changed={sf.isDifferent}>
+                                                                    <th scope="row" class="lmv-table__label">
+                                                                        {sf.displayLabel}
+                                                                        <template lwc:if={sf.helpText}>
+                                                                            <span class="lmv-help-icon">
+                                                                                <lightning-helptext content={sf.helpText}></lightning-helptext>
+                                                                            </span>
+                                                                        </template>
+                                                                    </th>
+                                                                    <td class="lmv-table__cell lmv-table__cell--proposed">
+                                                                        {sf.proposedValue}
+                                                                    </td>
+                                                                    <td class="lmv-table__cell lmv-table__cell--existing">
+                                                                        {sf.existingValue}
+                                                                    </td>
+                                                                </tr>
+                                                            </template>
+                                                        </template>
+
+                                                        <!-- Show Changes Only mode -->
+                                                        <template lwc:else>
+                                                            <template for:each={loanSec.fields} for:item="sf">
+                                                                <template lwc:if={sf.isDifferent}>
+                                                                    <tr key={sf.apiName} data-changed={sf.isDifferent}>
+                                                                        <th scope="row" class="lmv-table__label">
+                                                                            {sf.displayLabel}
+                                                                            <template lwc:if={sf.helpText}>
+                                                                                <span class="lmv-help-icon">
+                                                                                    <lightning-helptext content={sf.helpText}></lightning-helptext>
+                                                                                </span>
+                                                                            </template>
+                                                                        </th>
+                                                                        <td class="lmv-table__cell lmv-table__cell--proposed">
+                                                                            {sf.proposedValue}
+                                                                        </td>
+                                                                        <td class="lmv-table__cell lmv-table__cell--existing">
+                                                                            {sf.existingValue}
+                                                                        </td>
+                                                                    </tr>
+                                                                </template>
+                                                            </template>
+                                                        </template>
+                                                    </tbody>
+                                                </table>
+                                            </template>
+
+                                            <!-- CASE 2: Proposed only (no existing loan) -->
+                                            <template lwc:else>
+                                                <table class="lmv-table" aria-label="Loan section comparison">
+                                                    <thead>
+                                                        <tr class="lmv-table__head-row">
+                                                            <th class="lmv-table__head lmv-table__head--label"></th>
+                                                            <th class="lmv-table__head lmv-table__head--proposed lmv-table__head--single"></th>
+                                                        </tr>
+                                                    </thead>
+                                                    <tbody>
+                                                        <!-- Show All Fields mode -->
+                                                        <template lwc:if={showAllFields}>
+                                                            <template for:each={loanSec.fields} for:item="sf">
+                                                                <tr key={sf.apiName} data-changed={sf.isDifferent}>
+                                                                    <th scope="row" class="lmv-table__label">
+                                                                        {sf.displayLabel}
+                                                                        <template lwc:if={sf.helpText}>
+                                                                            <span class="lmv-help-icon">
+                                                                                <lightning-helptext content={sf.helpText}></lightning-helptext>
+                                                                            </span>
+                                                                        </template>
+                                                                    </th>
+                                                                    <td class="lmv-table__cell lmv-table__cell--proposed">
+                                                                        {sf.proposedValue}
+                                                                    </td>
+                                                                </tr>
+                                                            </template>
+                                                        </template>
+
+                                                        <!-- Show Changes Only mode -->
+                                                        <template lwc:else>
+                                                            <template for:each={loanSec.fields} for:item="sf">
+                                                                <template lwc:if={sf.isDifferent}>
+                                                                    <tr key={sf.apiName} data-changed={sf.isDifferent}>
+                                                                        <th scope="row" class="lmv-table__label">
+                                                                            {sf.displayLabel}
+                                                                            <template lwc:if={sf.helpText}>
+                                                                                <span class="lmv-help-icon">
+                                                                                    <lightning-helptext content={sf.helpText}></lightning-helptext>
+                                                                                </span>
+                                                                            </template>
+                                                                        </th>
+                                                                        <td class="lmv-table__cell lmv-table__cell--proposed">
+                                                                            {sf.proposedValue}
+                                                                        </td>
+                                                                    </tr>
+                                                                </template>
+                                                            </template>
+                                                        </template>
+                                                    </tbody>
+                                                </table>
+                                            </template>
+                                        </section>
+                                    </template>
+                                </template>
+                            </template>
+                             
+
+                            <!-- =========================
+                                 GENERIC LEVEL 1 & LEVEL 2 SECTIONS
+                                 (follow Proposed → Existing pattern)
+                            ========================== -->
+                            <template lwc:if={pair.level1Sections}>
+                                <template for:each={pair.level1Sections} for:item="section">
+
+                                    <template lwc:if={section.showSection}>
+                                        <section key={section.id} class="lmv-subsection">
+                                            <div class="lmv-subsection__title">{section.label}</div>
+
+                                            <!-- Instructional text under section label -->
+                                            <template lwc:if={section.instructionalText}>
+                                                <p class="lmv-instruction">
+                                                    {section.instructionalText}
+                                                </p>
+                                            </template>
+
+                                            <div class="lmv-subsection__grid">
+
+                                                <!-- Spacer -->
+                                                <div class="lmv-subsection__spacer"></div>
+
+                                                <!-- CASE 1: Both Proposed and Existing -->
+                                                <template lwc:if={section.hasExisting}>
+                                                    <!-- Proposed (left) -->
+                                                    <div class="lmv-subsection__col lmv-subsection__col--proposed">
+                                                        <div class="lmv-subsection__col-header">Proposed</div>
+
+                                                        <template lwc:if={section.hasProposed}>
+                                                            <template for:each={section.proposedRecords} for:item="rec">
+                                                                <article key={rec.id} class="lmv-subrecord">
+                                                                    <template for:each={rec.fields} for:item="f">
+                                                                        <div key={f.apiName} class="lmv-subrecord__row">
+                                                                            <div class="lmv-subrecord__label">
+                                                                                {f.displayLabel}
+                                                                                <template lwc:if={f.helpText}>
+                                                                                    <span class="lmv-help-icon">
+                                                                                        <lightning-helptext content={f.helpText}></lightning-helptext>
+                                                                                    </span>
+                                                                                </template>
+                                                                            </div>
+                                                                            <div class={f.valueClass}>
+                                                                                {f.value}
+                                                                            </div>
+                                                                        </div>
+                                                                    </template>
+                                                                </article>
+                                                            </template>
+                                                        </template>
+
+                                                        <template lwc:else>
+                                                            <div class="lmv-subrecord lmv-subrecord--empty">
+                                                                No {section.label} records for the proposed loan.
+                                                            </div>
+                                                        </template>
+                                                    </div>
+
+                                                    <!-- Existing (right) -->
+                                                    <div class="lmv-subsection__col lmv-subsection__col--existing">
+                                                        <div class="lmv-subsection__col-header">Existing</div>
+
+                                                        <template lwc:if={section.hasExisting}>
+                                                            <template for:each={section.existingRecords} for:item="rec">
+                                                                <article key={rec.id} class="lmv-subrecord">
+                                                                    <template for:each={rec.fields} for:item="f">
+                                                                        <div key={f.apiName} class="lmv-subrecord__row">
+                                                                            <div class="lmv-subrecord__label">
+                                                                                {f.displayLabel}
+                                                                                <template lwc:if={f.helpText}>
+                                                                                    <span class="lmv-help-icon">
+                                                                                        <lightning-helptext content={f.helpText}></lightning-helptext>
+                                                                                    </span>
+                                                                                </template>
+                                                                            </div>
+                                                                            <div class={f.valueClass}>
+                                                                                {f.value}
+                                                                            </div>
+                                                                        </div>
+                                                                    </template>
+                                                                </article>
+                                                            </template>
+                                                        </template>
+
+                                                        <template lwc:else>
+                                                            <div class="lmv-subrecord lmv-subrecord--empty">
+                                                                No {section.label} records for the existing loan.
+                                                            </div>
+                                                        </template>
+                                                    </div>
+                                                </template>
+
+                                                <!-- CASE 2: Proposed only (no existing) -->
+                                                <template lwc:else>
+                                                    <template lwc:if={section.hasProposed}>
+                                                        <div class="lmv-subsection__col lmv-subsection__col--proposed-only">
+                                                            <div class="lmv-subsection__col-header">Proposed</div>
+
+                                                            <template for:each={section.proposedRecords} for:item="rec">
+                                                                <article key={rec.id} class="lmv-subrecord">
+                                                                    <template for:each={rec.fields} for:item="f">
+                                                                        <div key={f.apiName} class="lmv-subrecord__row">
+                                                                            <div class="lmv-subrecord__label">
+                                                                                {f.displayLabel}
+                                                                                <template lwc:if={f.helpText}>
+                                                                                    <span class="lmv-help-icon">
+                                                                                        <lightning-helptext content={f.helpText}></lightning-helptext>
+                                                                                    </span>
+                                                                                </template>
+                                                                            </div>
+                                                                            <div class={f.valueClass}>
+                                                                                {f.value}
+                                                                            </div>
+                                                                        </div>
+                                                                    </template>
+                                                                </article>
+                                                            </template>
+                                                        </div>
+                                                    </template>
+
+                                                    <!-- (Optional) Existing-only edge case -->
+                                                    <template lwc:else>
+                                                        <div class="lmv-subsection__col lmv-subsection__col--existing-only">
+                                                            <div class="lmv-subsection__col-header">Existing</div>
+
+                                                            <template for:each={section.existingRecords} for:item="rec">
+                                                                <article key={rec.id} class="lmv-subrecord">
+                                                                    <template for:each={rec.fields} for:item="f">
+                                                                        <div key={f.apiName} class="lmv-subrecord__row">
+                                                                            <div class="lmv-subrecord__label">
+                                                                                {f.displayLabel}
+                                                                                <template lwc:if={f.helpText}>
+                                                                                    <span class="lmv-help-icon">
+                                                                                        <lightning-helptext content={f.helpText}></lightning-helptext>
+                                                                                    </span>
+                                                                                </template>
+                                                                            </div>
+                                                                            <div class={f.valueClass}>
+                                                                                {f.value}
+                                                                            </div>
+                                                                        </div>
+                                                                    </template>
+                                                                </article>
+                                                            </template>
+                                                        </div>
+                                                    </template>
+                                                </template>
+                                            </div>
+                                        </section>
+                                    </template>
+
+                                </template>
+                            </template>
+
+                            <!-- =========================
+                                 LEVEL 3 SECTIONS (PARENT + NESTED CHILDREN)
+                                 Rendered SEPARATELY from Level 1/2
+                            ========================== -->
+                            <template lwc:if={pair.level3Sections}>
+                                <template for:each={pair.level3Sections} for:item="section3">
+                                    <template lwc:if={section3.showSection}>
+                                        <section key={section3.id} class="lmv-subsection lmv-subsection--level3">
+                                            <div class="lmv-subsection__title">{section3.label}</div>
+
+                                            <!-- Instructional text -->
+                                            <template lwc:if={section3.instructionalText}>
+                                                <p class="lmv-instruction">
+                                                    {section3.instructionalText}
+                                                </p>
+                                            </template>
+
+                                            <div class="lmv-subsection__grid">
+                                                <!-- Spacer for label column -->
+                                                <div class="lmv-subsection__spacer"></div>
+
+                                                <!-- CASE 1: Both Proposed and Existing -->
+                                                <template lwc:if={section3.hasExisting}>
+                                                    <!-- Proposed column -->
+                                                    <div class="lmv-subsection__col lmv-subsection__col--proposed">
+                                                        <div class="lmv-subsection__col-header">Proposed</div>
+
+                                                        <template lwc:if={section3.hasProposed}>
+                                                            <template for:each={section3.proposedRecords} for:item="parentRec">
+                                                                <article key={parentRec.id} class="lmv-subrecord">
+                                                                    <!-- Parent fields -->
+                                                                    <template for:each={parentRec.fields} for:item="pf">
+                                                                        <div key={pf.apiName} class="lmv-subrecord__row">
+                                                                            <div class="lmv-subrecord__label">
+                                                                                {pf.displayLabel}
+                                                                                <template lwc:if={pf.helpText}>
+                                                                                    <span class="lmv-help-icon">
+                                                                                        <lightning-helptext content={pf.helpText}></lightning-helptext>
+                                                                                    </span>
+                                                                                </template>
+                                                                            </div>
+                                                                            <div class="lmv-subrecord__value">{pf.value}</div>
+                                                                        </div>
+                                                                    </template>
+
+                                                                    <!-- Nested children -->
+                                                                    <template lwc:if={parentRec.hasNestedChildren}>
+                                                                        <div class="lmv-nested-children">
+                                                                            <div class="lmv-nested-children__header">{section3.nestedChildrenLabel}</div>
+                                                                            <template for:each={parentRec.nestedChildren} for:item="nested">
+                                                                                <div key={nested.id} class="lmv-nested-child">
+                                                                                    <template for:each={nested.fields} for:item="nf">
+                                                                                        <div key={nf.apiName} class="lmv-nested-child__row">
+                                                                                            <span class="lmv-nested-child__label">{nf.displayLabel}</span>
+                                                                                            <span class="lmv-nested-child__value">{nf.value}</span>
+                                                                                        </div>
+                                                                                    </template>
+                                                                                </div>
+                                                                            </template>
+                                                                        </div>
+                                                                    </template>
+                                                                </article>
+                                                            </template>
+                                                        </template>
+
+                                                        <template lwc:else>
+                                                            <div class="lmv-subrecord lmv-subrecord--empty">
+                                                                No {section3.label} records for the proposed loan.
+                                                            </div>
+                                                        </template>
+                                                    </div>
+
+                                                    <!-- Existing column -->
+                                                    <div class="lmv-subsection__col lmv-subsection__col--existing">
+                                                        <div class="lmv-subsection__col-header">Existing</div>
+
+                                                        <template lwc:if={section3.hasExisting}>
+                                                            <template for:each={section3.existingRecords} for:item="parentRec">
+                                                                <article key={parentRec.id} class="lmv-subrecord">
+                                                                    <!-- Parent fields -->
+                                                                    <template for:each={parentRec.fields} for:item="pf">
+                                                                        <div key={pf.apiName} class="lmv-subrecord__row">
+                                                                            <div class="lmv-subrecord__label">
+                                                                                {pf.displayLabel}
+                                                                                <template lwc:if={pf.helpText}>
+                                                                                    <span class="lmv-help-icon">
+                                                                                        <lightning-helptext content={pf.helpText}></lightning-helptext>
+                                                                                    </span>
+                                                                                </template>
+                                                                            </div>
+                                                                            <div class="lmv-subrecord__value">{pf.value}</div>
+                                                                        </div>
+                                                                    </template>
+
+                                                                    <!-- Nested children -->
+                                                                    <template lwc:if={parentRec.hasNestedChildren}>
+                                                                        <div class="lmv-nested-children">
+                                                                            <div class="lmv-nested-children__header">{section3.nestedChildrenLabel}</div>
+                                                                            <template for:each={parentRec.nestedChildren} for:item="nested">
+                                                                                <div key={nested.id} class="lmv-nested-child">
+                                                                                    <template for:each={nested.fields} for:item="nf">
+                                                                                        <div key={nf.apiName} class="lmv-nested-child__row">
+                                                                                            <span class="lmv-nested-child__label">{nf.displayLabel}</span>
+                                                                                            <span class="lmv-nested-child__value">{nf.value}</span>
+                                                                                        </div>
+                                                                                    </template>
+                                                                                </div>
+                                                                            </template>
+                                                                        </div>
+                                                                    </template>
+                                                                </article>
+                                                            </template>
+                                                        </template>
+
+                                                        <template lwc:else>
+                                                            <div class="lmv-subrecord lmv-subrecord--empty">
+                                                                No {section3.label} records for the existing loan.
+                                                            </div>
+                                                        </template>
+                                                    </div>
+                                                </template>
+
+                                                <!-- CASE 2: Proposed only -->
+                                                <template lwc:else>
+                                                    <template lwc:if={section3.hasProposed}>
+                                                        <div class="lmv-subsection__col lmv-subsection__col--proposed-only">
+                                                            <div class="lmv-subsection__col-header">Proposed</div>
+
+                                                            <template for:each={section3.proposedRecords} for:item="parentRec">
+                                                                <article key={parentRec.id} class="lmv-subrecord">
+                                                                    <!-- Parent fields -->
+                                                                    <template for:each={parentRec.fields} for:item="pf">
+                                                                        <div key={pf.apiName} class="lmv-subrecord__row">
+                                                                            <div class="lmv-subrecord__label">
+                                                                                {pf.displayLabel}
+                                                                                <template lwc:if={pf.helpText}>
+                                                                                    <span class="lmv-help-icon">
+                                                                                        <lightning-helptext content={pf.helpText}></lightning-helptext>
+                                                                                    </span>
+                                                                                </template>
+                                                                            </div>
+                                                                            <div class="lmv-subrecord__value">{pf.value}</div>
+                                                                        </div>
+                                                                    </template>
+
+                                                                    <!-- Nested children -->
+                                                                    <template lwc:if={parentRec.hasNestedChildren}>
+                                                                        <div class="lmv-nested-children">
+                                                                            <div class="lmv-nested-children__header">{section3.nestedChildrenLabel}</div>
+                                                                            <template for:each={parentRec.nestedChildren} for:item="nested">
+                                                                                <div key={nested.id} class="lmv-nested-child">
+                                                                                    <template for:each={nested.fields} for:item="nf">
+                                                                                        <div key={nf.apiName} class="lmv-nested-child__row">
+                                                                                            <span class="lmv-nested-child__label">{nf.displayLabel}</span>
+                                                                                            <span class="lmv-nested-child__value">{nf.value}</span>
+                                                                                        </div>
+                                                                                    </template>
+                                                                                </div>
+                                                                            </template>
+                                                                        </div>
+                                                                    </template>
+                                                                </article>
+                                                            </template>
+                                                        </div>
+                                                    </template>
+                                                </template>
+                                            </div>
+                                        </section>
+                                    </template>
+                                </template>
+                            </template>
+
+                            <!-- =========================
+                                 LEVEL 4 SECTIONS (Collateral)
+                                 Pledge → Collateral → Owners/Groups/Valuations
+                            ========================== -->
+                            <template lwc:if={pair.level4Sections}>
+                                <template for:each={pair.level4Sections} for:item="section4">
+                                    <template lwc:if={section4.showSection}>
+                                        <section key={section4.id} class="lmv-subsection lmv-subsection--level4">
+                                            <div class="lmv-subsection__title">{section4.label}</div>
+
+                                            <!-- Instructional text -->
+                                            <template lwc:if={section4.instructionalText}>
+                                                <p class="lmv-instruction">
+                                                    {section4.instructionalText}
+                                                </p>
+                                            </template>
+
+                                            <div class="lmv-subsection__grid">
+                                                <!-- Spacer for label column -->
+                                                <div class="lmv-subsection__spacer"></div>
+
+                                                <!-- CASE 1: Both Proposed and Existing -->
+                                                <template lwc:if={section4.hasExisting}>
+                                                    <!-- Proposed column -->
+                                                    <div class="lmv-subsection__col lmv-subsection__col--proposed">
+                                                        <div class="lmv-subsection__col-header">Proposed</div>
+
+                                                        <template lwc:if={section4.hasProposed}>
+                                                            <template for:each={section4.proposedRecords} for:item="pledgeRec">
+                                                                <article key={pledgeRec.id} class="lmv-subrecord lmv-subrecord--level4">
+                                                                    <!-- Pledge fields -->
+                                                                    <template for:each={pledgeRec.fields} for:item="pf">
+                                                                        <div key={pf.apiName} class="lmv-subrecord__row">
+                                                                            <div class="lmv-subrecord__label">{pf.displayLabel}</div>
+                                                                            <div class="lmv-subrecord__value">{pf.value}</div>
+                                                                        </div>
+                                                                    </template>
+
+                                                                    <!-- Collateral record -->
+                                                                    <template lwc:if={pledgeRec.collateral}>
+                                                                        <div class="lmv-collateral">
+                                                                            <div class="lmv-collateral__header">Collateral</div>
+                                                                            <template for:each={pledgeRec.collateral.fields} for:item="cf">
+                                                                                <div key={cf.apiName} class="lmv-subrecord__row">
+                                                                                    <div class="lmv-subrecord__label">{cf.displayLabel}</div>
+                                                                                    <div class={cf.valueClass}>{cf.value}</div>
+                                                                                </div>
+                                                                            </template>
+
+                                                                            <!-- Owners -->
+                                                                            <template lwc:if={pledgeRec.collateral.hasOwners}>
+                                                                                <div class="lmv-nested-children">
+                                                                                    <div class="lmv-nested-children__header">{pledgeRec.collateral.ownersLabel}</div>
+                                                                                    <template for:each={pledgeRec.collateral.owners} for:item="owner">
+                                                                                        <div key={owner.id} class="lmv-nested-child">
+                                                                                            <template for:each={owner.fields} for:item="of">
+                                                                                                <div key={of.apiName} class="lmv-nested-child__row">
+                                                                                                    <span class="lmv-nested-child__label">{of.displayLabel}</span>
+                                                                                                    <span class="lmv-nested-child__value">{of.value}</span>
+                                                                                                </div>
+                                                                                            </template>
+                                                                                        </div>
+                                                                                    </template>
+                                                                                </div>
+                                                                            </template>
+
+                                                                            <!-- Assets (flattened from Groups - groups are just junction records) -->
+                                                                            <template lwc:if={pledgeRec.collateral.hasGroups}>
+                                                                                <div class="lmv-nested-children">
+                                                                                    <div class="lmv-nested-children__header">{pledgeRec.collateral.groupsLabel}</div>
+                                                                                    <template for:each={pledgeRec.collateral.groups} for:item="asset">
+                                                                                        <div key={asset.id} class="lmv-nested-child lmv-nested-child--asset">
+                                                                                            <template for:each={asset.fields} for:item="af">
+                                                                                                <div key={af.apiName} class="lmv-nested-child__row">
+                                                                                                    <span class="lmv-nested-child__label">{af.displayLabel}</span>
+                                                                                                    <span class={af.valueClass}>{af.value}</span>
+                                                                                                </div>
+                                                                                            </template>
+
+                                                                                            <!-- Valuations under asset -->
+                                                                                            <template lwc:if={asset.hasChildren}>
+                                                                                                <div class="lmv-valuation-nested">
+                                                                                                    <div class="lmv-valuation-nested__header">{asset.childrenLabel}</div>
+                                                                                                    <template for:each={asset.children} for:item="valuation">
+                                                                                                        <div key={valuation.id} class="lmv-valuation-nested__item">
+                                                                                                            <template for:each={valuation.fields} for:item="valf">
+                                                                                                                <div key={valf.apiName} class="lmv-valuation-nested__row">
+                                                                                                                    <span class="lmv-valuation-nested__label">{valf.displayLabel}</span>
+                                                                                                                    <span class="lmv-valuation-nested__value">{valf.value}</span>
+                                                                                                                </div>
+                                                                                                            </template>
+                                                                                                        </div>
+                                                                                                    </template>
+                                                                                                </div>
+                                                                                            </template>
+                                                                                        </div>
+                                                                                    </template>
+                                                                                </div>
+                                                                            </template>
+
+                                                                            <!-- Direct Valuations on Collateral (if any) -->
+                                                                            <template lwc:if={pledgeRec.collateral.hasValuations}>
+                                                                                <div class="lmv-nested-children">
+                                                                                    <div class="lmv-nested-children__header">{pledgeRec.collateral.valuationsLabel}</div>
+                                                                                    <template for:each={pledgeRec.collateral.valuations} for:item="val">
+                                                                                        <div key={val.id} class="lmv-nested-child">
+                                                                                            <template for:each={val.fields} for:item="vf">
+                                                                                                <div key={vf.apiName} class="lmv-nested-child__row">
+                                                                                                    <span class="lmv-nested-child__label">{vf.displayLabel}</span>
+                                                                                                    <span class="lmv-nested-child__value">{vf.value}</span>
+                                                                                                </div>
+                                                                                            </template>
+                                                                                        </div>
+                                                                                    </template>
+                                                                                </div>
+                                                                            </template>
+                                                                        </div>
+                                                                    </template>
+                                                                </article>
+                                                            </template>
+                                                        </template>
+                                                        <template lwc:else>
+                                                            <p class="lmv-empty">No collateral pledges</p>
+                                                        </template>
+                                                    </div>
+
+                                                    <!-- Existing column -->
+                                                    <div class="lmv-subsection__col lmv-subsection__col--existing">
+                                                        <div class="lmv-subsection__col-header">Existing</div>
+
+                                                        <template lwc:if={section4.hasExistingRecords}>
+                                                            <template for:each={section4.existingRecords} for:item="pledgeRec">
+                                                                <article key={pledgeRec.id} class="lmv-subrecord lmv-subrecord--level4">
+                                                                    <!-- Pledge fields -->
+                                                                    <template for:each={pledgeRec.fields} for:item="pf">
+                                                                        <div key={pf.apiName} class="lmv-subrecord__row">
+                                                                            <div class="lmv-subrecord__label">{pf.displayLabel}</div>
+                                                                            <div class="lmv-subrecord__value">{pf.value}</div>
+                                                                        </div>
+                                                                    </template>
+
+                                                                    <!-- Collateral record -->
+                                                                    <template lwc:if={pledgeRec.collateral}>
+                                                                        <div class="lmv-collateral">
+                                                                            <div class="lmv-collateral__header">Collateral</div>
+                                                                            <template for:each={pledgeRec.collateral.fields} for:item="cf">
+                                                                                <div key={cf.apiName} class="lmv-subrecord__row">
+                                                                                    <div class="lmv-subrecord__label">{cf.displayLabel}</div>
+                                                                                    <div class={cf.valueClass}>{cf.value}</div>
+                                                                                </div>
+                                                                            </template>
+
+                                                                            <!-- Owners -->
+                                                                            <template lwc:if={pledgeRec.collateral.hasOwners}>
+                                                                                <div class="lmv-nested-children">
+                                                                                    <div class="lmv-nested-children__header">{pledgeRec.collateral.ownersLabel}</div>
+                                                                                    <template for:each={pledgeRec.collateral.owners} for:item="owner">
+                                                                                        <div key={owner.id} class="lmv-nested-child">
+                                                                                            <template for:each={owner.fields} for:item="of">
+                                                                                                <div key={of.apiName} class="lmv-nested-child__row">
+                                                                                                    <span class="lmv-nested-child__label">{of.displayLabel}</span>
+                                                                                                    <span class="lmv-nested-child__value">{of.value}</span>
+                                                                                                </div>
+                                                                                            </template>
+                                                                                        </div>
+                                                                                    </template>
+                                                                                </div>
+                                                                            </template>
+
+                                                                            <!-- Assets (flattened from Groups - groups are just junction records) -->
+                                                                            <template lwc:if={pledgeRec.collateral.hasGroups}>
+                                                                                <div class="lmv-nested-children">
+                                                                                    <div class="lmv-nested-children__header">{pledgeRec.collateral.groupsLabel}</div>
+                                                                                    <template for:each={pledgeRec.collateral.groups} for:item="asset">
+                                                                                        <div key={asset.id} class="lmv-nested-child lmv-nested-child--asset">
+                                                                                            <template for:each={asset.fields} for:item="af">
+                                                                                                <div key={af.apiName} class="lmv-nested-child__row">
+                                                                                                    <span class="lmv-nested-child__label">{af.displayLabel}</span>
+                                                                                                    <span class={af.valueClass}>{af.value}</span>
+                                                                                                </div>
+                                                                                            </template>
+
+                                                                                            <!-- Valuations under asset -->
+                                                                                            <template lwc:if={asset.hasChildren}>
+                                                                                                <div class="lmv-valuation-nested">
+                                                                                                    <div class="lmv-valuation-nested__header">{asset.childrenLabel}</div>
+                                                                                                    <template for:each={asset.children} for:item="valuation">
+                                                                                                        <div key={valuation.id} class="lmv-valuation-nested__item">
+                                                                                                            <template for:each={valuation.fields} for:item="valf">
+                                                                                                                <div key={valf.apiName} class="lmv-valuation-nested__row">
+                                                                                                                    <span class="lmv-valuation-nested__label">{valf.displayLabel}</span>
+                                                                                                                    <span class="lmv-valuation-nested__value">{valf.value}</span>
+                                                                                                                </div>
+                                                                                                            </template>
+                                                                                                        </div>
+                                                                                                    </template>
+                                                                                                </div>
+                                                                                            </template>
+                                                                                        </div>
+                                                                                    </template>
+                                                                                </div>
+                                                                            </template>
+
+                                                                            <!-- Direct Valuations on Collateral (if any) -->
+                                                                            <template lwc:if={pledgeRec.collateral.hasValuations}>
+                                                                                <div class="lmv-nested-children">
+                                                                                    <div class="lmv-nested-children__header">{pledgeRec.collateral.valuationsLabel}</div>
+                                                                                    <template for:each={pledgeRec.collateral.valuations} for:item="val">
+                                                                                        <div key={val.id} class="lmv-nested-child">
+                                                                                            <template for:each={val.fields} for:item="vf">
+                                                                                                <div key={vf.apiName} class="lmv-nested-child__row">
+                                                                                                    <span class="lmv-nested-child__label">{vf.displayLabel}</span>
+                                                                                                    <span class="lmv-nested-child__value">{vf.value}</span>
+                                                                                                </div>
+                                                                                            </template>
+                                                                                        </div>
+                                                                                    </template>
+                                                                                </div>
+                                                                            </template>
+                                                                        </div>
+                                                                    </template>
+                                                                </article>
+                                                            </template>
+                                                        </template>
+                                                        <template lwc:else>
+                                                            <p class="lmv-empty">No collateral pledges</p>
+                                                        </template>
+                                                    </div>
+                                                </template>
+
+                                                <!-- CASE 2: Proposed Only (new loan) -->
+                                                <template lwc:else>
+                                                    <div class="lmv-subsection__col lmv-subsection__col--proposed-only">
+                                                        <div class="lmv-subsection__col-header">Proposed</div>
+
+                                                        <template lwc:if={section4.hasProposed}>
+                                                            <template for:each={section4.proposedRecords} for:item="pledgeRec">
+                                                                <article key={pledgeRec.id} class="lmv-subrecord lmv-subrecord--level4">
+                                                                    <!-- Pledge fields -->
+                                                                    <template for:each={pledgeRec.fields} for:item="pf">
+                                                                        <div key={pf.apiName} class="lmv-subrecord__row">
+                                                                            <div class="lmv-subrecord__label">{pf.displayLabel}</div>
+                                                                            <div class="lmv-subrecord__value">{pf.value}</div>
+                                                                        </div>
+                                                                    </template>
+
+                                                                    <!-- Collateral record -->
+                                                                    <template lwc:if={pledgeRec.collateral}>
+                                                                        <div class="lmv-collateral">
+                                                                            <div class="lmv-collateral__header">Collateral</div>
+                                                                            <template for:each={pledgeRec.collateral.fields} for:item="cf">
+                                                                                <div key={cf.apiName} class="lmv-subrecord__row">
+                                                                                    <div class="lmv-subrecord__label">{cf.displayLabel}</div>
+                                                                                    <div class="lmv-subrecord__value">{cf.value}</div>
+                                                                                </div>
+                                                                            </template>
+
+                                                                            <!-- Owners, Groups, Valuations same pattern... -->
+                                                                            <template lwc:if={pledgeRec.collateral.hasOwners}>
+                                                                                <div class="lmv-nested-children">
+                                                                                    <div class="lmv-nested-children__header">{pledgeRec.collateral.ownersLabel}</div>
+                                                                                    <template for:each={pledgeRec.collateral.owners} for:item="owner">
+                                                                                        <div key={owner.id} class="lmv-nested-child">
+                                                                                            <template for:each={owner.fields} for:item="of">
+                                                                                                <div key={of.apiName} class="lmv-nested-child__row">
+                                                                                                    <span class="lmv-nested-child__label">{of.displayLabel}</span>
+                                                                                                    <span class="lmv-nested-child__value">{of.value}</span>
+                                                                                                </div>
+                                                                                            </template>
+                                                                                        </div>
+                                                                                    </template>
+                                                                                </div>
+                                                                            </template>
+
+                                                                            <!-- Assets (flattened from Groups - groups are just junction records) -->
+                                                                            <template lwc:if={pledgeRec.collateral.hasGroups}>
+                                                                                <div class="lmv-nested-children">
+                                                                                    <div class="lmv-nested-children__header">{pledgeRec.collateral.groupsLabel}</div>
+                                                                                    <template for:each={pledgeRec.collateral.groups} for:item="asset">
+                                                                                        <div key={asset.id} class="lmv-nested-child lmv-nested-child--asset">
+                                                                                            <template for:each={asset.fields} for:item="af">
+                                                                                                <div key={af.apiName} class="lmv-nested-child__row">
+                                                                                                    <span class="lmv-nested-child__label">{af.displayLabel}</span>
+                                                                                                    <span class="lmv-nested-child__value">{af.value}</span>
+                                                                                                </div>
+                                                                                            </template>
+
+                                                                                            <!-- Valuations under asset -->
+                                                                                            <template lwc:if={asset.hasChildren}>
+                                                                                                <div class="lmv-valuation-nested">
+                                                                                                    <div class="lmv-valuation-nested__header">{asset.childrenLabel}</div>
+                                                                                                    <template for:each={asset.children} for:item="valuation">
+                                                                                                        <div key={valuation.id} class="lmv-valuation-nested__item">
+                                                                                                            <template for:each={valuation.fields} for:item="valf">
+                                                                                                                <div key={valf.apiName} class="lmv-valuation-nested__row">
+                                                                                                                    <span class="lmv-valuation-nested__label">{valf.displayLabel}</span>
+                                                                                                                    <span class="lmv-valuation-nested__value">{valf.value}</span>
+                                                                                                                </div>
+                                                                                                            </template>
+                                                                                                        </div>
+                                                                                                    </template>
+                                                                                                </div>
+                                                                                            </template>
+                                                                                        </div>
+                                                                                    </template>
+                                                                                </div>
+                                                                            </template>
+
+                                                                            <!-- Direct Valuations on Collateral (if any) -->
+                                                                            <template lwc:if={pledgeRec.collateral.hasValuations}>
+                                                                                <div class="lmv-nested-children">
+                                                                                    <div class="lmv-nested-children__header">{pledgeRec.collateral.valuationsLabel}</div>
+                                                                                    <template for:each={pledgeRec.collateral.valuations} for:item="val">
+                                                                                        <div key={val.id} class="lmv-nested-child">
+                                                                                            <template for:each={val.fields} for:item="vf">
+                                                                                                <div key={vf.apiName} class="lmv-nested-child__row">
+                                                                                                    <span class="lmv-nested-child__label">{vf.displayLabel}</span>
+                                                                                                    <span class="lmv-nested-child__value">{vf.value}</span>
+                                                                                                </div>
+                                                                                            </template>
+                                                                                        </div>
+                                                                                    </template>
+                                                                                </div>
+                                                                            </template>
+                                                                        </div>
+                                                                    </template>
+                                                                </article>
+                                                            </template>
+                                                        </template>
+                                                        <template lwc:else>
+                                                            <p class="lmv-empty">No collateral pledges</p>
+                                                        </template>
+                                                    </div>
+                                                </template>
+                                            </div>
+                                        </section>
+                                    </template>
+                                </template>
+                            </template>
+
+                            <!-- =========================
+                                 CHILD LOANS (Limits/Sub-Limits)
+                                 Nested under their parent main loan
+                            ========================== -->
+                            <template lwc:if={pair.childLoansSections}>
+                                <template for:each={pair.childLoansSections} for:item="clSection">
+                                    <template lwc:if={clSection.isVisible}>
+<!-- =========================
+     CHILD LOANS (Limits & Sub-Limits)
+     Follows EXACT Level 1/2/3 pattern with chips
+========================== -->
+<template lwc:if={clSection.shouldShowSection}>
+    <section key={clSection.id} class="lmv-subsection">
+        <div class="lmv-subsection__title">{clSection.label}</div>
+
+        <div class="lmv-subsection__grid">
+            <!-- Spacer -->
+            <div class="lmv-subsection__spacer"></div>
+
+            <!-- PROPOSED COLUMN -->
+            <div class="lmv-subsection__col lmv-subsection__col--proposed">
+                <div class="lmv-subsection__col-header">Proposed</div>
+
+                <template for:each={clSection.childLoanPairs} for:item="childPair">
+                    <template lwc:if={childPair.shouldShowCard}>
+                        <!-- Limit Card -->
+                        <article key={childPair.proposedLoanId} class="lmv-subrecord">
+                        <!-- Limit Chip inside card -->
+                        <div class="lmv-childloan-badge">
+                            <span class="lmv-badge lmv-badge--limit">{clSection.childType}</span>
+                        </div>
+
+                        <!-- Limit Fields -->
+                        <template lwc:if={showAllFields}>
+                            <template for:each={childPair.fields} for:item="cf">
+                                <div key={cf.apiName} class="lmv-subrecord__row">
+                                    <div class="lmv-subrecord__label">{cf.displayLabel}</div>
+                                    <div class="lmv-subrecord__value">{cf.proposedValue}</div>
+                                </div>
+                            </template>
+                        </template>
+
+                        <template lwc:else>
+                            <template for:each={childPair.fields} for:item="cf">
+                                <template lwc:if={cf.isDifferent}>
+                                    <div key={cf.apiName} class="lmv-subrecord__row lmv-subrecord__row--changed">
+                                        <div class="lmv-subrecord__label">{cf.displayLabel}</div>
+                                        <div class="lmv-subrecord__value">{cf.proposedValue}</div>
+                                    </div>
+                                </template>
+                            </template>
+                        </template>
+
+                        <!-- Borrowing Structure for Limit -->
+                        <template lwc:if={childPair.level1Sections}>
+                            <template for:each={childPair.level1Sections} for:item="clL1">
+                                <template lwc:if={clL1.showSection}>
+                                    <div key={clL1.id} class="lmv-nested-children">
+                                        <div class="lmv-nested-children__header">{clL1.label}</div>
+                                        <template for:each={clL1.proposedRecords} for:item="rec">
+                                            <div key={rec.id} class="lmv-nested-child">
+                                                <template for:each={rec.fields} for:item="f">
+                                                    <div key={f.apiName} class="lmv-nested-child__row">
+                                                        <span class="lmv-nested-child__label">{f.displayLabel}:</span>
+                                                        <span class="lmv-nested-child__value">{f.value}</span>
+                                                    </div>
+                                                </template>
+                                            </div>
+                                        </template>
+                                    </div>
+                                </template>
+                            </template>
+                        </template>
+
+                        <!-- Nested Sub-Limits inside Limit Card -->
+                        <template lwc:if={childPair.nestedChildLoans}>
+                            <div class="lmv-sublimits-nested">
+                                <template for:each={childPair.nestedChildLoans} for:item="nestedPair">
+                                    <template lwc:if={nestedPair.shouldShowCard}>
+                                        <div key={nestedPair.proposedLoanId} class="lmv-sublimit-nested">
+                                        <!-- Sub-Limit Chip -->
+                                        <div class="lmv-childloan-badge">
+                                            <span class="lmv-badge lmv-badge--sublimit">Sub-Limit</span>
+                                        </div>
+
+                                        <!-- Sub-Limit Fields -->
+                                        <template lwc:if={showAllFields}>
+                                            <template for:each={nestedPair.fields} for:item="nf">
+                                                <div key={nf.apiName} class="lmv-subrecord__row">
+                                                    <div class="lmv-subrecord__label">{nf.displayLabel}</div>
+                                                    <div class="lmv-subrecord__value">{nf.proposedValue}</div>
+                                                </div>
+                                            </template>
+                                        </template>
+
+                                        <template lwc:else>
+                                            <template for:each={nestedPair.fields} for:item="nf">
+                                                <template lwc:if={nf.isDifferent}>
+                                                    <div key={nf.apiName} class="lmv-subrecord__row lmv-subrecord__row--changed">
+                                                        <div class="lmv-subrecord__label">{nf.displayLabel}</div>
+                                                        <div class="lmv-subrecord__value">{nf.proposedValue}</div>
+                                                    </div>
+                                                </template>
+                                            </template>
+                                        </template>
+
+                                        <!-- Borrowing Structure for Sub-Limit -->
+                                        <template lwc:if={nestedPair.level1Sections}>
+                                            <template for:each={nestedPair.level1Sections} for:item="nL1">
+                                                <template lwc:if={nL1.showSection}>
+                                                    <div key={nL1.id} class="lmv-nested-children">
+                                                        <div class="lmv-nested-children__header">{nL1.label}</div>
+                                                        <template for:each={nL1.proposedRecords} for:item="rec">
+                                                            <div key={rec.id} class="lmv-nested-child">
+                                                                <template for:each={rec.fields} for:item="f">
+                                                                    <div key={f.apiName} class="lmv-nested-child__row">
+                                                                        <span class="lmv-nested-child__label">{f.displayLabel}:</span>
+                                                                        <span class="lmv-nested-child__value">{f.value}</span>
+                                                                    </div>
+                                                                </template>
+                                                            </div>
+                                                        </template>
+                                                    </div>
+                                                </template>
+                                            </template>
+                                        </template>
+                                    </div>
+                                    </template>
+                                </template>
+                            </div>
+                        </template>
+                    </article>
+                    </template>
+                </template>
+            </div>
+
+            <!-- EXISTING COLUMN -->
+            <div class="lmv-subsection__col lmv-subsection__col--existing">
+                <div class="lmv-subsection__col-header">Existing</div>
+
+                <template for:each={clSection.childLoanPairs} for:item="childPair">
+                    <template lwc:if={childPair.existingLoanId}>
+                        <template lwc:if={childPair.shouldShowCard}>
+                            <!-- Limit Card - Existing -->
+                            <article key={childPair.existingLoanId} class="lmv-subrecord">
+                            <!-- Limit Chip inside card -->
+                            <div class="lmv-childloan-badge">
+                                <span class="lmv-badge lmv-badge--limit">{clSection.childType}</span>
+                            </div>
+
+                            <!-- Limit Fields -->
+                            <template lwc:if={showAllFields}>
+                                <template for:each={childPair.fields} for:item="cf">
+                                    <div key={cf.apiName} class="lmv-subrecord__row">
+                                        <div class="lmv-subrecord__label">{cf.displayLabel}</div>
+                                        <div class="lmv-subrecord__value">{cf.existingValue}</div>
+                                    </div>
+                                </template>
+                            </template>
+
+                            <template lwc:else>
+                                <template for:each={childPair.fields} for:item="cf">
+                                    <template lwc:if={cf.isDifferent}>
+                                        <div key={cf.apiName} class="lmv-subrecord__row lmv-subrecord__row--changed">
+                                            <div class="lmv-subrecord__label">{cf.displayLabel}</div>
+                                            <div class="lmv-subrecord__value">{cf.existingValue}</div>
+                                        </div>
+                                    </template>
+                                </template>
+                            </template>
+
+                            <!-- Borrowing Structure for Limit -->
+                            <template lwc:if={childPair.level1Sections}>
+                                <template for:each={childPair.level1Sections} for:item="clL1">
+                                    <template lwc:if={clL1.showSection}>
+                                        <div key={clL1.id} class="lmv-nested-children">
+                                            <div class="lmv-nested-children__header">{clL1.label}</div>
+                                            <template for:each={clL1.existingRecords} for:item="rec">
+                                                <div key={rec.id} class="lmv-nested-child">
+                                                    <template for:each={rec.fields} for:item="f">
+                                                        <div key={f.apiName} class="lmv-nested-child__row">
+                                                            <span class="lmv-nested-child__label">{f.displayLabel}:</span>
+                                                            <span class="lmv-nested-child__value">{f.value}</span>
+                                                        </div>
+                                                    </template>
+                                                </div>
+                                            </template>
+                                        </div>
+                                    </template>
+                                </template>
+                            </template>
+
+                            <!-- Nested Sub-Limits inside Limit Card -->
+                            <template lwc:if={childPair.nestedChildLoans}>
+                                <div class="lmv-sublimits-nested">
+                                    <template for:each={childPair.nestedChildLoans} for:item="nestedPair">
+                                        <template lwc:if={nestedPair.existingLoanId}>
+                                            <template lwc:if={nestedPair.shouldShowCard}>
+                                                <div key={nestedPair.existingLoanId} class="lmv-sublimit-nested">
+                                                <!-- Sub-Limit Chip -->
+                                                <div class="lmv-childloan-badge">
+                                                    <span class="lmv-badge lmv-badge--sublimit">Sub-Limit</span>
+                                                </div>
+
+                                                <!-- Sub-Limit Fields -->
+                                                <template lwc:if={showAllFields}>
+                                                    <template for:each={nestedPair.fields} for:item="nf">
+                                                        <div key={nf.apiName} class="lmv-subrecord__row">
+                                                            <div class="lmv-subrecord__label">{nf.displayLabel}</div>
+                                                            <div class="lmv-subrecord__value">{nf.existingValue}</div>
+                                                        </div>
+                                                    </template>
+                                                </template>
+
+                                                <template lwc:else>
+                                                    <template for:each={nestedPair.fields} for:item="nf">
+                                                        <template lwc:if={nf.isDifferent}>
+                                                            <div key={nf.apiName} class="lmv-subrecord__row lmv-subrecord__row--changed">
+                                                                <div class="lmv-subrecord__label">{nf.displayLabel}</div>
+                                                                <div class="lmv-subrecord__value">{nf.existingValue}</div>
+                                                            </div>
+                                                        </template>
+                                                    </template>
+                                                </template>
+
+                                                <!-- Borrowing Structure for Sub-Limit -->
+                                                <template lwc:if={nestedPair.level1Sections}>
+                                                    <template for:each={nestedPair.level1Sections} for:item="nL1">
+                                                        <template lwc:if={nL1.showSection}>
+                                                            <div key={nL1.id} class="lmv-nested-children">
+                                                                <div class="lmv-nested-children__header">{nL1.label}</div>
+                                                                <template for:each={nL1.existingRecords} for:item="rec">
+                                                                    <div key={rec.id} class="lmv-nested-child">
+                                                                        <template for:each={rec.fields} for:item="f">
+                                                                            <div key={f.apiName} class="lmv-nested-child__row">
+                                                                                <span class="lmv-nested-child__label">{f.displayLabel}:</span>
+                                                                                <span class="lmv-nested-child__value">{f.value}</span>
+                                                                            </div>
+                                                                        </template>
+                                                                    </div>
+                                                                </template>
+                                                            </div>
+                                                        </template>
+                                                    </template>
+                                                </template>
+                                            </div>
+                                            </template>
+                                        </template>
+                                    </template>
+                                </div>
+                            </template>
+                        </article>
+                        </template>
+                    </template>
+
+                    <!-- When no existing loan, show empty message -->
+                    <template lwc:else>
+                        <div key={childPair.proposedLoanId} class="lmv-subrecord lmv-subrecord--empty">
+                            No existing {clSection.childType}
+                        </div>
+                    </template>
+                </template>
+            </div>
+        </div>
+    </section>
+</template>
+
+<template lwc:else>
+    <div key={clSection.id} class="lmv-childloan-empty">
+        No {clSection.label} found for this loan.
+    </div>
+</template>
+                                    </template>
+                                </template>
+                            </template>
+
+                        </article>
+                    </template>
+
+                </div>
+            </template>
+
+            <template lwc:else>
+                <div class="lmv__state">
+                    <p>No loan pairs found for this Product Package.</p>
+                </div>
+            </template>
+
+        </template>
+    </section>
+
+    <!-- AI Analysis Modal -->
+    <c-loan-momentum-a-i-analysis
+        record-id={recordId}
+        is-open={isAIModalOpen}>
+    </c-loan-momentum-a-i-analysis>
+</template>

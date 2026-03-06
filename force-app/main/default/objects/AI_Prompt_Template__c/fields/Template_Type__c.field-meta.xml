@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Template_Type__c</fullName>
+    <label>Template Type</label>
+    <required>false</required>
+    <trackHistory>false</trackHistory>
+    <type>Picklist</type>
+    <valueSet>
+        <restricted>true</restricted>
+        <valueSetDefinition>
+            <sorted>false</sorted>
+            <value>
+                <fullName>Metrics Dashboard</fullName>
+                <default>false</default>
+                <label>Metrics Dashboard</label>
+            </value>
+            <value>
+                <fullName>Risk Analysis</fullName>
+                <default>false</default>
+                <label>Risk Analysis</label>
+            </value>
+            <value>
+                <fullName>Comparison Summary</fullName>
+                <default>false</default>
+                <label>Comparison Summary</label>
+            </value>
+            <value>
+                <fullName>Executive Report</fullName>
+                <default>false</default>
+                <label>Executive Report</label>
+            </value>
+            <value>
+                <fullName>Compliance Check</fullName>
+                <default>false</default>
+                <label>Compliance Check</label>
+            </value>
+            <value>
+                <fullName>Anomaly Detection</fullName>
+                <default>false</default>
+                <label>Anomaly Detection</label>
+            </value>
+        </valueSetDefinition>
+    </valueSet>
+</CustomField>

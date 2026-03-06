@@ -1,0 +1,2071 @@
+<apex:page controller="LoanMomentumAIAnalysisPrintController"
+    renderAs="pdf"
+    showHeader="false"
+    applyBodyTag="false"
+    standardStylesheets="false">
+
+    <head>
+        <style type="text/css">
+            @page {
+                size: A4 portrait;
+                margin: 10mm 8mm 18mm 8mm;
+
+                @bottom-left {
+                    content: element(footer-left);
+                    font-size: 5pt;
+                    color: #cbd5e1;
+                }
+
+                @bottom-center {
+                    content: "Confidential — AI-Generated Analysis";
+                    font-size: 5pt;
+                    color: #cbd5e1;
+                    font-family: -apple-system, BlinkMacSystemFont, Arial, sans-serif;
+                }
+
+                @bottom-right {
+                    content: "Page " counter(page);
+                    font-size: 5pt;
+                    color: #cbd5e1;
+                    font-family: -apple-system, BlinkMacSystemFont, Arial, sans-serif;
+                }
+            }
+
+            body {
+                font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", Arial, sans-serif;
+                font-size: 7pt;
+                color: #0f172a;
+                line-height: 1.4;
+            }
+
+            /* FOOTER METADATA */
+            .footer-metadata {
+                position: running(footer-left);
+                font-size: 5pt;
+                color: #cbd5e1;
+                font-family: -apple-system, BlinkMacSystemFont, Arial, sans-serif;
+            }
+
+            /* HEADER - Matches LoanMomentumPrintPage */
+            .header-container {
+                margin-bottom: 18pt;
+                padding-bottom: 10pt;
+                border-bottom: 0.5pt solid #e2e8f0;
+                position: relative;
+                page-break-inside: avoid;
+                page-break-after: avoid;
+            }
+
+            .header-logo {
+                position: absolute;
+                top: 10pt;
+                right: 0pt;
+                width: 100pt;
+                height: auto;
+            }
+
+            .header-eyebrow {
+                font-size: 5.5pt;
+                font-weight: 600;
+                letter-spacing: 1.2pt;
+                text-transform: uppercase;
+                color: #64748b;
+                margin-bottom: 3pt;
+            }
+
+            .header-title {
+                font-size: 15pt;
+                font-weight: 700;
+                color: #0f172a;
+                margin: 0pt;
+                letter-spacing: -0.4pt;
+            }
+
+            .header-subtitle {
+                font-size: 7pt;
+                color: #64748b;
+                margin: 3pt 0pt 0pt 0pt;
+                font-weight: 400;
+            }
+
+            .header-meta {
+                font-size: 6pt;
+                color: #94a3b8;
+                margin-top: 6pt;
+            }
+
+            /* SUMMARY STATISTICS CARDS - Matches LoanMomentumPrintPage */
+            .summary-stats {
+                margin-bottom: 18pt;
+                display: table;
+                width: 100%;
+                border-spacing: 6pt;
+                page-break-inside: avoid;
+            }
+
+            .stat-card {
+                display: table-cell;
+                width: 25%;
+                padding: 12pt 14pt;
+                background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%);
+                border-radius: 8pt;
+                border: 0.5pt solid #e2e8f0;
+                box-shadow: 0pt 2pt 8pt rgba(15, 23, 42, 0.05);
+                position: relative;
+            }
+
+            .stat-card:before {
+                content: '';
+                position: absolute;
+                top: 0;
+                left: 0;
+                width: 3pt;
+                height: 100%;
+                border-top-left-radius: 8pt;
+                border-bottom-left-radius: 8pt;
+            }
+
+            .stat-card.risk-indicator:before { background: linear-gradient(180deg, #64748b 0%, #94a3b8 100%); }
+            .stat-card.loans-count:before { background: linear-gradient(180deg, #0ea5e9 0%, #38bdf8 100%); }
+            .stat-card.high-risk:before { background: linear-gradient(180deg, #ef4444 0%, #f87171 100%); }
+            .stat-card.compliance:before { background: linear-gradient(180deg, #00a03e 0%, #22c55e 100%); }
+
+            .stat-label {
+                font-size: 5.5pt;
+                font-weight: 700;
+                text-transform: uppercase;
+                letter-spacing: 0.8pt;
+                color: #64748b;
+                margin-bottom: 6pt;
+            }
+
+            .stat-value {
+                font-size: 14pt;
+                font-weight: 700;
+                color: #0f172a;
+                line-height: 1;
+                margin-bottom: 4pt;
+            }
+
+            .stat-value.risk-low { color: #16a34a; }
+            .stat-value.risk-medium { color: #d97706; }
+            .stat-value.risk-high { color: #dc2626; }
+            .stat-value.risk-critical { color: #991b1b; }
+            .stat-value.status-compliant { color: #16a34a; }
+            .stat-value.status-non-compliant { color: #dc2626; }
+            .stat-value.status-review { color: #d97706; }
+
+            /* Compliance Score colors */
+            .stat-value.score-excellent { color: #16a34a; }
+            .stat-value.score-good { color: #22c55e; }
+            .stat-value.score-fair { color: #d97706; }
+            .stat-value.score-poor { color: #ea580c; }
+            .stat-value.score-critical { color: #dc2626; }
+
+            /* Covenant status colors */
+            .covenant-compliant { color: #16a34a; }
+            .covenant-breach { color: #dc2626; }
+            .covenant-at-risk { color: #d97706; }
+            .covenant-waived { color: #64748b; }
+            .covenant-pending { color: #0ea5e9; }
+
+            .stat-subtext {
+                font-size: 5.5pt;
+                color: #94a3b8;
+                font-weight: 500;
+            }
+
+            /* SECTION STYLES - Matches LoanMomentumPrintPage */
+            .section {
+                margin-bottom: 14pt;
+                page-break-inside: avoid;
+            }
+
+            .section-title {
+                font-size: 8.5pt;
+                font-weight: 700;
+                color: #0f172a;
+                margin-bottom: 10pt;
+                padding-bottom: 5pt;
+                border-bottom: 1pt solid #e2e8f0;
+                letter-spacing: -0.2pt;
+                position: relative;
+                page-break-after: avoid;
+            }
+
+            .section-title:before {
+                content: '';
+                position: absolute;
+                bottom: -1pt;
+                left: 0;
+                width: 40pt;
+                height: 1pt;
+                background: #0ea5e9;
+            }
+
+            .section-title.risk:before { background: #ef4444; }
+            .section-title.success:before { background: #00a03e; }
+            .section-title.info:before { background: #0ea5e9; }
+            .section-title.warning:before { background: #f59e0b; }
+
+            /* EXECUTIVE SUMMARY BOX - Matches LoanMomentumPrintPage */
+            .summary-box {
+                padding: 12pt 14pt;
+                background: linear-gradient(135deg, #f0fdf4 0%, #ffffff 100%);
+                border-left: 3pt solid #00a03e;
+                border-radius: 6pt;
+                margin-bottom: 10pt;
+                box-shadow: 0pt 2pt 6pt rgba(0, 160, 62, 0.08);
+                page-break-inside: avoid;
+            }
+
+            .summary-box.info {
+                background: linear-gradient(135deg, #f0f9ff 0%, #ffffff 100%);
+                border-left-color: #0ea5e9;
+                box-shadow: 0pt 2pt 6pt rgba(14, 165, 233, 0.08);
+            }
+
+            .summary-label {
+                font-size: 5.5pt;
+                font-weight: 700;
+                text-transform: uppercase;
+                color: #007a33;
+                margin-bottom: 6pt;
+                letter-spacing: 0.8pt;
+            }
+
+            .summary-box.info .summary-label {
+                color: #0369a1;
+            }
+
+            .summary-text {
+                font-size: 7pt;
+                color: #475569;
+                line-height: 1.6;
+            }
+
+            /* ALERT BOX - Critical Issues */
+            .alert-box {
+                padding: 12pt 14pt;
+                background: linear-gradient(135deg, #fef2f2 0%, #ffffff 100%);
+                border-left: 3pt solid #ef4444;
+                border-radius: 6pt;
+                margin-bottom: 12pt;
+                box-shadow: 0pt 2pt 6pt rgba(239, 68, 68, 0.08);
+                page-break-inside: avoid;
+            }
+
+            .alert-label {
+                font-size: 5.5pt;
+                font-weight: 700;
+                text-transform: uppercase;
+                color: #dc2626;
+                margin-bottom: 6pt;
+                letter-spacing: 0.8pt;
+            }
+
+            .alert-list {
+                margin: 0;
+                padding-left: 12pt;
+            }
+
+            .alert-list li {
+                font-size: 6.5pt;
+                color: #991b1b;
+                margin: 4pt 0;
+                line-height: 1.4;
+            }
+
+            /* CARD GRID - For Risk Categories, Findings, etc. */
+            .card-grid {
+                display: table;
+                width: 100%;
+                border-spacing: 6pt;
+                margin-bottom: 12pt;
+            }
+
+            .card-grid-row {
+                display: table-row;
+            }
+
+            .card {
+                display: table-cell;
+                width: 50%;
+                padding: 10pt 12pt;
+                background: #ffffff;
+                border: 0.5pt solid #e2e8f0;
+                border-radius: 6pt;
+                vertical-align: top;
+                box-shadow: 0pt 1pt 4pt rgba(15, 23, 42, 0.04);
+            }
+
+            .card-full {
+                width: 100%;
+                display: block;
+                padding: 10pt 12pt;
+                background: #ffffff;
+                border: 0.5pt solid #e2e8f0;
+                border-radius: 6pt;
+                margin-bottom: 8pt;
+                box-shadow: 0pt 1pt 4pt rgba(15, 23, 42, 0.04);
+                page-break-inside: avoid;
+            }
+
+            .card-header {
+                display: table;
+                width: 100%;
+                margin-bottom: 6pt;
+            }
+
+            .card-title {
+                display: table-cell;
+                font-size: 7pt;
+                font-weight: 600;
+                color: #0f172a;
+                vertical-align: middle;
+            }
+
+            .card-badge {
+                display: table-cell;
+                text-align: right;
+                vertical-align: middle;
+            }
+
+            .badge {
+                display: inline-block;
+                padding: 2pt 6pt;
+                border-radius: 3pt;
+                font-size: 5pt;
+                font-weight: 700;
+                letter-spacing: 0.4pt;
+            }
+
+            .badge-low { background: #d1fae5; color: #065f46; border: 0.5pt solid #6ee7b7; }
+            .badge-medium { background: #fef3c7; color: #92400e; border: 0.5pt solid #fcd34d; }
+            .badge-high { background: #fee2e2; color: #991b1b; border: 0.5pt solid #fca5a5; }
+            .badge-critical { background: #fecaca; color: #7f1d1d; border: 0.5pt solid #f87171; }
+            .badge-info { background: #e0f2fe; color: #0369a1; border: 0.5pt solid #7dd3fc; }
+            .badge-success { background: #d1fae5; color: #065f46; border: 0.5pt solid #6ee7b7; }
+
+            .card-content {
+                font-size: 6.5pt;
+                color: #64748b;
+                line-height: 1.5;
+            }
+
+            .card-meta {
+                font-size: 5.5pt;
+                color: #94a3b8;
+                margin-top: 6pt;
+                padding-top: 6pt;
+                border-top: 0.5pt solid #f1f5f9;
+            }
+
+            /* RISK CATEGORY CARD */
+            .risk-card {
+                padding: 10pt 12pt;
+                background: #ffffff;
+                border: 0.5pt solid #e2e8f0;
+                border-radius: 6pt;
+                margin-bottom: 8pt;
+                box-shadow: 0pt 1pt 4pt rgba(15, 23, 42, 0.04);
+                page-break-inside: avoid;
+                position: relative;
+            }
+
+            .risk-card:before {
+                content: '';
+                position: absolute;
+                top: 0;
+                left: 0;
+                width: 3pt;
+                height: 100%;
+                border-top-left-radius: 6pt;
+                border-bottom-left-radius: 6pt;
+            }
+
+            .risk-card.low:before { background: #22c55e; }
+            .risk-card.medium:before { background: #f59e0b; }
+            .risk-card.high:before { background: #ef4444; }
+            .risk-card.critical:before { background: #991b1b; }
+
+            .risk-card-header {
+                display: table;
+                width: 100%;
+                margin-bottom: 6pt;
+            }
+
+            .risk-card-name {
+                display: table-cell;
+                font-size: 7pt;
+                font-weight: 600;
+                color: #0f172a;
+                vertical-align: middle;
+            }
+
+            .risk-card-score {
+                display: table-cell;
+                text-align: right;
+                vertical-align: middle;
+            }
+
+            .risk-card-desc {
+                font-size: 6.5pt;
+                color: #64748b;
+                line-height: 1.5;
+                margin-bottom: 6pt;
+            }
+
+            .risk-factors {
+                margin: 0;
+                padding-left: 12pt;
+            }
+
+            .risk-factors li {
+                font-size: 6pt;
+                color: #64748b;
+                margin: 3pt 0;
+                line-height: 1.3;
+            }
+
+            /* RECOMMENDATION TIMELINE */
+            .recommendation-item {
+                padding: 10pt 12pt 10pt 20pt;
+                background: #ffffff;
+                border: 0.5pt solid #e2e8f0;
+                border-radius: 6pt;
+                margin-bottom: 8pt;
+                box-shadow: 0pt 1pt 4pt rgba(15, 23, 42, 0.04);
+                page-break-inside: avoid;
+                position: relative;
+            }
+
+            .recommendation-item:before {
+                content: '';
+                position: absolute;
+                top: 12pt;
+                left: 10pt;
+                width: 4pt;
+                height: 4pt;
+                background: #0ea5e9;
+                border-radius: 50%;
+            }
+
+            .recommendation-item.priority-high:before { background: #ef4444; }
+            .recommendation-item.priority-medium:before { background: #f59e0b; }
+            .recommendation-item.priority-low:before { background: #22c55e; }
+
+            .recommendation-header {
+                display: table;
+                width: 100%;
+                margin-bottom: 4pt;
+            }
+
+            .recommendation-text {
+                display: table-cell;
+                font-size: 7pt;
+                font-weight: 600;
+                color: #0f172a;
+                vertical-align: middle;
+            }
+
+            .recommendation-priority {
+                display: table-cell;
+                text-align: right;
+                vertical-align: middle;
+            }
+
+            .recommendation-rationale {
+                font-size: 6.5pt;
+                color: #64748b;
+                line-height: 1.5;
+            }
+
+            /* COMPLIANCE ITEM */
+            .compliance-item {
+                padding: 8pt 12pt;
+                background: #f8fafc;
+                border-radius: 5pt;
+                margin-bottom: 6pt;
+                font-size: 6.5pt;
+                color: #475569;
+                border-left: 2pt solid #94a3b8;
+                line-height: 1.4;
+            }
+
+            .compliance-item.concern {
+                background: #fef2f2;
+                border-left-color: #ef4444;
+                color: #7f1d1d;
+            }
+
+            .compliance-item.gap {
+                background: #fffbeb;
+                border-left-color: #f59e0b;
+                color: #92400e;
+            }
+
+            /* DATA TABLE - For Metrics */
+            .data-table {
+                width: 100%;
+                border-collapse: separate;
+                border-spacing: 0pt;
+                font-size: 6.5pt;
+                margin-bottom: 12pt;
+                border: 0.5pt solid #e2e8f0;
+                border-radius: 6pt;
+                overflow: hidden;
+                box-shadow: 0pt 1pt 4pt rgba(15, 23, 42, 0.04);
+            }
+
+            .data-table thead {
+                background: linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%);
+            }
+
+            .data-table th {
+                padding: 8pt 10pt;
+                text-align: left;
+                font-weight: 700;
+                font-size: 5.5pt;
+                letter-spacing: 0.6pt;
+                text-transform: uppercase;
+                color: #64748b;
+                border-bottom: 0.5pt solid #e2e8f0;
+            }
+
+            .data-table td {
+                padding: 7pt 10pt;
+                border-bottom: 0.25pt solid #f1f5f9;
+                color: #0f172a;
+            }
+
+            .data-table tbody tr:last-child td {
+                border-bottom: none;
+            }
+
+            .data-table tbody tr {
+                page-break-inside: avoid;
+            }
+
+            /* BULLET LIST */
+            .bullet-list {
+                margin: 6pt 0;
+                padding-left: 14pt;
+            }
+
+            .bullet-list li {
+                font-size: 6.5pt;
+                color: #475569;
+                margin: 4pt 0;
+                line-height: 1.4;
+            }
+
+            /* GENERIC SECTION */
+            .generic-section {
+                margin-bottom: 12pt;
+                page-break-inside: avoid;
+            }
+
+            .generic-section-title {
+                font-size: 7.5pt;
+                font-weight: 600;
+                color: #0ea5e9;
+                margin-bottom: 6pt;
+            }
+
+            .generic-content {
+                font-size: 6.5pt;
+                color: #475569;
+                line-height: 1.5;
+            }
+
+            /* TWO COLUMN LAYOUT FOR RISK CATEGORIES */
+            .two-column-grid {
+                display: table;
+                width: 100%;
+                border-spacing: 6pt;
+            }
+
+            .two-column-row {
+                display: table-row;
+            }
+
+            .two-column-cell {
+                display: table-cell;
+                width: 50%;
+                vertical-align: top;
+            }
+
+            /* KEY FINDINGS SECTION */
+            .finding-card {
+                padding: 10pt 12pt;
+                background: #ffffff;
+                border: 0.5pt solid #e2e8f0;
+                border-radius: 6pt;
+                margin-bottom: 8pt;
+                box-shadow: 0pt 1pt 4pt rgba(15, 23, 42, 0.04);
+                page-break-inside: avoid;
+            }
+
+            .finding-title {
+                font-size: 7pt;
+                font-weight: 600;
+                color: #0f172a;
+                margin-bottom: 4pt;
+            }
+
+            .finding-impact {
+                font-size: 6.5pt;
+                color: #64748b;
+                line-height: 1.5;
+                margin-bottom: 6pt;
+            }
+
+            .finding-affected {
+                font-size: 5.5pt;
+                color: #94a3b8;
+                padding-top: 6pt;
+                border-top: 0.5pt solid #f1f5f9;
+            }
+
+            .finding-affected strong {
+                color: #64748b;
+            }
+
+            /* CREDIT RECOMMENDATION BANNER */
+            .recommendation-banner {
+                padding: 14pt 18pt;
+                border-radius: 8pt;
+                margin-bottom: 18pt;
+                page-break-inside: avoid;
+            }
+
+            .recommendation-banner.recommendation-approve {
+                background: #dcfce7;
+                border: 1pt solid #22c55e;
+            }
+
+            .recommendation-banner.recommendation-conditional {
+                background: #fef9c3;
+                border: 1pt solid #eab308;
+            }
+
+            .recommendation-banner.recommendation-decline {
+                background: #fee2e2;
+                border: 1pt solid #ef4444;
+            }
+
+            .recommendation-banner.recommendation-defer {
+                background: #f1f5f9;
+                border: 1pt solid #64748b;
+            }
+
+            .recommendation-label {
+                font-size: 5.5pt;
+                font-weight: 700;
+                letter-spacing: 1pt;
+                text-transform: uppercase;
+                color: #64748b;
+                margin-bottom: 4pt;
+            }
+
+            .recommendation-decision {
+                font-size: 18pt;
+                font-weight: 700;
+                color: #0f172a;
+                letter-spacing: -0.5pt;
+            }
+
+            .recommendation-confidence {
+                font-size: 7pt;
+                color: #64748b;
+                margin-top: 4pt;
+            }
+
+            .risk-indicator-box {
+                padding: 10pt;
+                background: white;
+                border-radius: 6pt;
+                text-align: center;
+            }
+
+            /* Info Card for relationship/strategic */
+            .info-card {
+                background: #f8fafc;
+                border: 0.5pt solid #e2e8f0;
+                border-radius: 6pt;
+                padding: 10pt;
+            }
+
+            .info-card-title {
+                font-size: 6pt;
+                font-weight: 700;
+                text-transform: uppercase;
+                letter-spacing: 0.5pt;
+                color: #64748b;
+                margin-bottom: 6pt;
+            }
+
+            .info-card-content {
+                font-size: 7pt;
+                color: #0f172a;
+                line-height: 1.5;
+            }
+
+            /* Card for loan-level analysis */
+            .card-full {
+                background: #ffffff;
+                border: 0.5pt solid #e2e8f0;
+                border-radius: 6pt;
+                padding: 10pt 12pt;
+                margin-bottom: 8pt;
+                page-break-inside: avoid;
+            }
+
+            .card-header {
+                display: table;
+                width: 100%;
+                margin-bottom: 8pt;
+            }
+
+            .card-title {
+                display: table-cell;
+                font-size: 8pt;
+                font-weight: 600;
+                color: #0f172a;
+            }
+
+            .card-badge {
+                display: table-cell;
+                text-align: right;
+            }
+
+            .card-meta {
+                font-size: 6pt;
+                color: #64748b;
+                margin-top: 8pt;
+                padding-top: 6pt;
+                border-top: 0.5pt solid #f1f5f9;
+            }
+        </style>
+    </head>
+
+    <body>
+        <!-- FOOTER METADATA - RUNNING ELEMENT -->
+        <div class="footer-metadata">
+            Generated by {!generatedBy} on {!generatedDateText}
+        </div>
+
+        <!-- HEADER - Matches LoanMomentumPrintPage -->
+        <div class="header-container">
+            <apex:image value="{!$Resource.LoanMomentumLogo}" styleClass="header-logo" />
+            <div class="header-eyebrow">AI-Powered Insights</div>
+            <div class="header-title">{!templateType}</div>
+            <apex:outputPanel rendered="{!NOT(ISBLANK(productPackageName))}">
+                <div class="header-subtitle">{!productPackageName}</div>
+            </apex:outputPanel>
+            <div class="header-meta">Generated {!generatedDateText}</div>
+        </div>
+
+        <!-- DEBUG: Show when no data is rendered - helps diagnose blank page issues -->
+        <apex:outputPanel rendered="{!AND(ISBLANK(summary), NOT(hasKeyFindings), NOT(hasRedFlags), NOT(hasRecommendations), NOT(hasKeyHighlights), NOT(hasComplianceConcerns), NOT(hasPerformanceMetrics), NOT(hasGenericSections))}" layout="none">
+            <div class="section">
+                <div class="section-title warning">Debug Information</div>
+                <div class="summary-box">
+                    <div class="summary-label">No Data Rendered</div>
+                    <div class="summary-text">
+                        Template Type: {!templateType}<br/>
+                        Is Risk Analysis: {!isRiskAnalysis}<br/>
+                        Is Executive Report: {!isExecutiveReport}<br/>
+                        Is Compliance Check: {!isComplianceCheck}<br/>
+                        Is Metrics Dashboard: {!isMetricsDashboard}<br/>
+                        Is Comparison Summary: {!isComparisonSummary}<br/>
+                        Is Anomaly Detection: {!isAnomalyDetection}<br/>
+                        Analysis Log ID: {!analysisLogId}<br/>
+                        Product Package: {!productPackageName}
+                    </div>
+                </div>
+            </div>
+        </apex:outputPanel>
+
+        <!-- ======================= -->
+        <!-- RISK ANALYSIS TEMPLATE  -->
+        <!-- ======================= -->
+        <apex:outputPanel rendered="{!isRiskAnalysis}" layout="none">
+
+            <!-- Summary Statistics - Row 1 -->
+            <div class="summary-stats">
+                <div class="stat-card risk-indicator">
+                    <div class="stat-label">Overall Risk</div>
+                    <div class="stat-value {!riskClass}">{!overallRiskScore}</div>
+                    <div class="stat-subtext">Portfolio Assessment</div>
+                </div>
+                <div class="stat-card loans-count">
+                    <div class="stat-label">Loans Analyzed</div>
+                    <div class="stat-value">{!totalLoansAnalyzed}</div>
+                    <div class="stat-subtext">{!IF(AND(NOT(ISNULL(totalChildLoans)), totalChildLoans > 0), TEXT(totalChildLoans) & ' Sub-Limits', 'Total Structures')}</div>
+                </div>
+                <div class="stat-card high-risk">
+                    <div class="stat-label">Watchlist</div>
+                    <div class="stat-value">{!highRiskLoans}</div>
+                    <div class="stat-subtext">Require Attention</div>
+                </div>
+                <apex:outputPanel rendered="{!NOT(ISBLANK(averageRiskGrade))}" layout="none">
+                    <div class="stat-card compliance">
+                        <div class="stat-label">Avg Risk Grade</div>
+                        <div class="stat-value">{!averageRiskGrade}</div>
+                        <div class="stat-subtext">Portfolio Average</div>
+                    </div>
+                </apex:outputPanel>
+            </div>
+
+            <!-- Key Metrics Row (Credit Officer Focus) -->
+            <apex:outputPanel rendered="{!OR(NOT(ISBLANK(weightedAvgLtv)), NOT(ISBLANK(weightedAvgDscr)))}" layout="none">
+                <div class="summary-stats" style="margin-top: -10pt;">
+                    <apex:outputPanel rendered="{!NOT(ISBLANK(weightedAvgLtv))}" layout="none">
+                        <div class="stat-card">
+                            <div class="stat-label">Weighted Avg LTV</div>
+                            <div class="stat-value">{!weightedAvgLtv}</div>
+                            <div class="stat-subtext">Loan-to-Value</div>
+                        </div>
+                    </apex:outputPanel>
+                    <apex:outputPanel rendered="{!NOT(ISBLANK(weightedAvgDscr))}" layout="none">
+                        <div class="stat-card">
+                            <div class="stat-label">Weighted Avg DSCR</div>
+                            <div class="stat-value">{!weightedAvgDscr}</div>
+                            <div class="stat-subtext">Debt Service Coverage</div>
+                        </div>
+                    </apex:outputPanel>
+                </div>
+            </apex:outputPanel>
+
+            <!-- Executive Summary -->
+            <apex:outputPanel rendered="{!NOT(ISBLANK(summary))}" layout="none">
+                <div class="section">
+                    <div class="section-title info">Executive Summary</div>
+                    <div class="summary-box info">
+                        <div class="summary-label">Analysis Overview</div>
+                        <div class="summary-text">{!summary}</div>
+                    </div>
+                </div>
+            </apex:outputPanel>
+
+            <!-- Critical Issues / Red Flags -->
+            <apex:outputPanel rendered="{!hasRedFlags}" layout="none">
+                <div class="section">
+                    <div class="section-title risk">Critical Issues Identified</div>
+                    <div class="alert-box">
+                        <div class="alert-label">Immediate Attention Required</div>
+                        <ul class="alert-list">
+                            <apex:repeat value="{!redFlags}" var="flag">
+                                <li>{!flag}</li>
+                            </apex:repeat>
+                        </ul>
+                    </div>
+                </div>
+            </apex:outputPanel>
+
+            <!-- Risk Categories -->
+            <apex:outputPanel rendered="{!OR(creditRisk != null, concentrationRisk != null, marketRisk != null, operationalRisk != null)}" layout="none">
+                <div class="section">
+                    <div class="section-title warning">Risk Category Analysis</div>
+                    <div class="two-column-grid">
+                        <div class="two-column-row">
+                            <div class="two-column-cell">
+                                <apex:outputPanel rendered="{!creditRisk != null}" layout="none">
+                                    <div class="risk-card {!creditRisk.scoreClass}">
+                                        <div class="risk-card-header">
+                                            <span class="risk-card-name">{!creditRisk.name}</span>
+                                            <span class="risk-card-score">
+                                                <span class="badge badge-{!creditRisk.scoreClass}">{!creditRisk.score}</span>
+                                            </span>
+                                        </div>
+                                        <apex:outputPanel rendered="{!NOT(ISBLANK(creditRisk.description))}" layout="none">
+                                            <div class="risk-card-desc">{!creditRisk.description}</div>
+                                        </apex:outputPanel>
+                                        <apex:outputPanel rendered="{!creditRisk.hasFactors}" layout="none">
+                                            <ul class="risk-factors">
+                                                <apex:repeat value="{!creditRisk.factors}" var="factor">
+                                                    <li>{!factor}</li>
+                                                </apex:repeat>
+                                            </ul>
+                                        </apex:outputPanel>
+                                    </div>
+                                </apex:outputPanel>
+                            </div>
+                            <div class="two-column-cell">
+                                <apex:outputPanel rendered="{!concentrationRisk != null}" layout="none">
+                                    <div class="risk-card {!concentrationRisk.scoreClass}">
+                                        <div class="risk-card-header">
+                                            <span class="risk-card-name">{!concentrationRisk.name}</span>
+                                            <span class="risk-card-score">
+                                                <span class="badge badge-{!concentrationRisk.scoreClass}">{!concentrationRisk.score}</span>
+                                            </span>
+                                        </div>
+                                        <apex:outputPanel rendered="{!NOT(ISBLANK(concentrationRisk.description))}" layout="none">
+                                            <div class="risk-card-desc">{!concentrationRisk.description}</div>
+                                        </apex:outputPanel>
+                                        <apex:outputPanel rendered="{!concentrationRisk.hasFactors}" layout="none">
+                                            <ul class="risk-factors">
+                                                <apex:repeat value="{!concentrationRisk.factors}" var="factor">
+                                                    <li>{!factor}</li>
+                                                </apex:repeat>
+                                            </ul>
+                                        </apex:outputPanel>
+                                    </div>
+                                </apex:outputPanel>
+                            </div>
+                        </div>
+                        <div class="two-column-row">
+                            <div class="two-column-cell">
+                                <apex:outputPanel rendered="{!marketRisk != null}" layout="none">
+                                    <div class="risk-card {!marketRisk.scoreClass}">
+                                        <div class="risk-card-header">
+                                            <span class="risk-card-name">{!marketRisk.name}</span>
+                                            <span class="risk-card-score">
+                                                <span class="badge badge-{!marketRisk.scoreClass}">{!marketRisk.score}</span>
+                                            </span>
+                                        </div>
+                                        <apex:outputPanel rendered="{!NOT(ISBLANK(marketRisk.description))}" layout="none">
+                                            <div class="risk-card-desc">{!marketRisk.description}</div>
+                                        </apex:outputPanel>
+                                        <apex:outputPanel rendered="{!marketRisk.hasFactors}" layout="none">
+                                            <ul class="risk-factors">
+                                                <apex:repeat value="{!marketRisk.factors}" var="factor">
+                                                    <li>{!factor}</li>
+                                                </apex:repeat>
+                                            </ul>
+                                        </apex:outputPanel>
+                                    </div>
+                                </apex:outputPanel>
+                            </div>
+                            <div class="two-column-cell">
+                                <apex:outputPanel rendered="{!operationalRisk != null}" layout="none">
+                                    <div class="risk-card {!operationalRisk.scoreClass}">
+                                        <div class="risk-card-header">
+                                            <span class="risk-card-name">{!operationalRisk.name}</span>
+                                            <span class="risk-card-score">
+                                                <span class="badge badge-{!operationalRisk.scoreClass}">{!operationalRisk.score}</span>
+                                            </span>
+                                        </div>
+                                        <apex:outputPanel rendered="{!NOT(ISBLANK(operationalRisk.description))}" layout="none">
+                                            <div class="risk-card-desc">{!operationalRisk.description}</div>
+                                        </apex:outputPanel>
+                                        <apex:outputPanel rendered="{!operationalRisk.hasFactors}" layout="none">
+                                            <ul class="risk-factors">
+                                                <apex:repeat value="{!operationalRisk.factors}" var="factor">
+                                                    <li>{!factor}</li>
+                                                </apex:repeat>
+                                            </ul>
+                                        </apex:outputPanel>
+                                    </div>
+                                </apex:outputPanel>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </apex:outputPanel>
+
+            <!-- Key Findings -->
+            <apex:outputPanel rendered="{!hasKeyFindings}" layout="none">
+                <div class="section">
+                    <div class="section-title info">Key Findings</div>
+                    <apex:repeat value="{!keyFindings}" var="finding">
+                        <div class="finding-card">
+                            <div class="card-header">
+                                <span class="finding-title">{!finding.finding}</span>
+                                <apex:outputPanel rendered="{!NOT(ISBLANK(finding.severity))}" layout="none">
+                                    <span class="card-badge">
+                                        <span class="badge badge-{!finding.severityClass}">{!finding.severity}</span>
+                                    </span>
+                                </apex:outputPanel>
+                            </div>
+                            <apex:outputPanel rendered="{!NOT(ISBLANK(finding.impact))}" layout="none">
+                                <div class="finding-impact">{!finding.impact}</div>
+                            </apex:outputPanel>
+                            <apex:outputPanel rendered="{!finding.hasAffectedLoans}" layout="none">
+                                <div class="finding-affected">
+                                    <strong>Affected Loans:</strong>
+                                    <apex:repeat value="{!finding.affectedLoans}" var="loan" rows="5">
+                                        {!loan}<apex:outputText value=", " rendered="{!loan != finding.affectedLoans[finding.affectedLoans.size-1]}"/>
+                                    </apex:repeat>
+                                </div>
+                            </apex:outputPanel>
+                        </div>
+                    </apex:repeat>
+                </div>
+            </apex:outputPanel>
+
+            <!-- Recommendations -->
+            <apex:outputPanel rendered="{!hasRecommendations}" layout="none">
+                <div class="section">
+                    <div class="section-title success">Recommendations</div>
+                    <apex:repeat value="{!recommendations}" var="rec">
+                        <div class="recommendation-item {!rec.priorityClass}">
+                            <div class="recommendation-header">
+                                <span class="recommendation-text">{!rec.recommendation}</span>
+                                <span class="recommendation-priority">
+                                    <span class="badge badge-{!IF(rec.priority == 'High', 'high', IF(rec.priority == 'Low', 'low', 'medium'))}">{!rec.priority}</span>
+                                </span>
+                            </div>
+                            <apex:outputPanel rendered="{!NOT(ISBLANK(rec.rationale))}" layout="none">
+                                <div class="recommendation-rationale">{!rec.rationale}</div>
+                            </apex:outputPanel>
+                        </div>
+                    </apex:repeat>
+                </div>
+            </apex:outputPanel>
+
+            <!-- ================================ -->
+            <!-- CREDIT OFFICER: LOAN-LEVEL ANALYSIS -->
+            <!-- ================================ -->
+            <apex:outputPanel rendered="{!hasLoanLevelAnalysis}" layout="none">
+                <div class="section">
+                    <div class="section-title info">Loan-Level Analysis</div>
+                    <apex:repeat value="{!loanLevelAnalysis}" var="loan">
+                        <div class="card-full">
+                            <div class="card-header">
+                                <span class="card-title">{!loan.loanName}</span>
+                                <span class="card-badge">
+                                    <span class="badge badge-{!loan.riskScoreClass}">{!loan.riskScore}</span>
+                                </span>
+                            </div>
+                            <!-- Key Changes Table -->
+                            <apex:outputPanel rendered="{!loan.hasKeyChanges}" layout="none">
+                                <table class="data-table" style="margin-top: 6pt;">
+                                    <thead>
+                                        <tr>
+                                            <th>Field</th>
+                                            <th>Proposed</th>
+                                            <th>Existing</th>
+                                            <th>Impact</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <apex:repeat value="{!loan.keyChanges}" var="change">
+                                            <tr>
+                                                <td>{!change.fieldName}</td>
+                                                <td style="font-weight: 600;">{!change.proposedValue}</td>
+                                                <td style="color: #64748b;">{!change.existingValue}</td>
+                                                <td>{!change.impact}</td>
+                                            </tr>
+                                        </apex:repeat>
+                                    </tbody>
+                                </table>
+                            </apex:outputPanel>
+                            <!-- Child Loans Summary -->
+                            <apex:outputPanel rendered="{!AND(NOT(ISNULL(loan.childLoanCount)), loan.childLoanCount > 0)}" layout="none">
+                                <div class="card-meta">
+                                    <strong>Limit Structure:</strong> {!loan.childLoanCount} sub-facilities |
+                                    Total Limit: {!loan.childLoanTotalLimit} |
+                                    Utilization: {!loan.childLoanUtilization}
+                                </div>
+                                <apex:outputPanel rendered="{!loan.hasChildLoanConcerns}" layout="none">
+                                    <div style="margin-top: 4pt; color: #dc2626; font-size: 6pt;">
+                                        <apex:repeat value="{!loan.childLoanConcerns}" var="concern">
+                                            • {!concern}<br/>
+                                        </apex:repeat>
+                                    </div>
+                                </apex:outputPanel>
+                            </apex:outputPanel>
+                        </div>
+                    </apex:repeat>
+                </div>
+            </apex:outputPanel>
+
+            <!-- ================================ -->
+            <!-- CREDIT OFFICER: SIGNIFICANT CHANGES -->
+            <!-- ================================ -->
+            <apex:outputPanel rendered="{!hasSignificantChanges}" layout="none">
+                <div class="section">
+                    <div class="section-title warning">Significant Changes</div>
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th style="width: 20%;">Loan</th>
+                                <th style="width: 20%;">Field</th>
+                                <th style="width: 15%;">Proposed</th>
+                                <th style="width: 15%;">Existing</th>
+                                <th style="width: 10%;">Change</th>
+                                <th style="width: 20%;">Risk Impact</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <apex:repeat value="{!significantChanges}" var="change">
+                                <tr>
+                                    <td style="font-weight: 600;">{!change.loanName}</td>
+                                    <td>{!change.fieldName}</td>
+                                    <td style="font-weight: 600;">{!change.proposedValue}</td>
+                                    <td style="color: #64748b;">{!change.existingValue}</td>
+                                    <td style="font-weight: 600; color: #d97706;">{!change.changePercent}</td>
+                                    <td>{!change.riskImpact}</td>
+                                </tr>
+                            </apex:repeat>
+                        </tbody>
+                    </table>
+                </div>
+            </apex:outputPanel>
+
+            <!-- ================================ -->
+            <!-- CREDIT OFFICER: WATCHLIST -->
+            <!-- ================================ -->
+            <apex:outputPanel rendered="{!hasWatchlistRecommendations}" layout="none">
+                <div class="section">
+                    <div class="section-title risk">Watchlist Recommendations</div>
+                    <apex:repeat value="{!watchlistRecommendations}" var="watch">
+                        <div class="compliance-item concern">
+                            <div style="display: table; width: 100%;">
+                                <span style="display: table-cell; font-weight: 600;">{!watch.loanName}</span>
+                                <span style="display: table-cell; text-align: right;">
+                                    <span class="badge badge-high">{!watch.monitoringFrequency}</span>
+                                </span>
+                            </div>
+                            <div style="margin-top: 4pt;">{!watch.reason}</div>
+                            <apex:outputPanel rendered="{!watch.hasKeyMetrics}" layout="none">
+                                <div style="margin-top: 4pt; font-size: 5.5pt; color: #64748b;">
+                                    Key Metrics:
+                                    <apex:repeat value="{!watch.keyMetrics}" var="metric">
+                                        {!metric};
+                                    </apex:repeat>
+                                </div>
+                            </apex:outputPanel>
+                        </div>
+                    </apex:repeat>
+                </div>
+            </apex:outputPanel>
+
+            <!-- ================================ -->
+            <!-- PRODUCT PACKAGE HIGHLIGHTS -->
+            <!-- ================================ -->
+            <apex:outputPanel rendered="{!hasPpKeyDealTerms || hasPpMaterialChanges || hasPpRelatedDataObservations}" layout="none">
+                <div class="section" style="page-break-inside: avoid;">
+                    <div class="section-title">
+                        Product Package Highlights
+                    </div>
+
+                    <!-- Key Deal Terms -->
+                    <apex:outputPanel rendered="{!hasPpKeyDealTerms}" layout="none">
+                        <div style="margin-bottom: 12pt;">
+                            <div style="font-weight: 600; font-size: 7pt; color: #475569; margin-bottom: 6pt; text-transform: uppercase; letter-spacing: 0.3pt;">Key Deal Terms</div>
+                            <apex:repeat value="{!ppKeyDealTerms}" var="term">
+                                <div style="padding: 6pt 10pt; font-size: 6.5pt; color: #334155; border-left: 2pt solid #00a03e; margin-bottom: 4pt; background: #f8fafc; border-radius: 0 4pt 4pt 0;">
+                                    {!term}
+                                </div>
+                            </apex:repeat>
+                        </div>
+                    </apex:outputPanel>
+
+                    <!-- Material PP Changes -->
+                    <apex:outputPanel rendered="{!hasPpMaterialChanges}" layout="none">
+                        <div style="margin-bottom: 12pt;">
+                            <div style="font-weight: 600; font-size: 7pt; color: #475569; margin-bottom: 6pt; text-transform: uppercase; letter-spacing: 0.3pt;">Material Package-Level Changes</div>
+                            <table style="width: 100%; border-collapse: collapse; font-size: 6.5pt; border: 0.5pt solid #e2e8f0; border-radius: 4pt;">
+                                <thead>
+                                    <tr style="background: linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%);">
+                                        <th style="padding: 6pt 8pt; text-align: left; font-weight: 600; color: #475569; border-bottom: 0.5pt solid #e2e8f0;">Section</th>
+                                        <th style="padding: 6pt 8pt; text-align: left; font-weight: 600; color: #475569; border-bottom: 0.5pt solid #e2e8f0;">Field</th>
+                                        <th style="padding: 6pt 8pt; text-align: right; font-weight: 600; color: #475569; border-bottom: 0.5pt solid #e2e8f0;">From</th>
+                                        <th style="padding: 6pt 8pt; text-align: right; font-weight: 600; color: #475569; border-bottom: 0.5pt solid #e2e8f0;">To</th>
+                                        <th style="padding: 6pt 8pt; text-align: left; font-weight: 600; color: #475569; border-bottom: 0.5pt solid #e2e8f0;">Impact</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <apex:repeat value="{!ppMaterialChanges}" var="ppc">
+                                        <tr style="border-bottom: 0.5pt solid #f1f5f9;">
+                                            <td style="padding: 5pt 8pt; color: #334155;">{!ppc.loanName}</td>
+                                            <td style="padding: 5pt 8pt; color: #334155;">{!ppc.fieldLabel}</td>
+                                            <td style="padding: 5pt 8pt; text-align: right; color: #94a3b8;">{!ppc.fromValue}</td>
+                                            <td style="padding: 5pt 8pt; text-align: right; font-weight: 600; color: #00a03e;">{!ppc.toValue}</td>
+                                            <td style="padding: 5pt 8pt; font-size: 6pt; color: #64748b;">{!ppc.materiality}</td>
+                                        </tr>
+                                    </apex:repeat>
+                                </tbody>
+                            </table>
+                        </div>
+                    </apex:outputPanel>
+
+                    <!-- Related Data Observations -->
+                    <apex:outputPanel rendered="{!hasPpRelatedDataObservations}" layout="none">
+                        <div>
+                            <div style="font-weight: 600; font-size: 7pt; color: #475569; margin-bottom: 6pt; text-transform: uppercase; letter-spacing: 0.3pt;">Related Data Observations</div>
+                            <apex:repeat value="{!ppRelatedDataObservations}" var="obs">
+                                <div style="padding: 6pt 10pt; font-size: 6.5pt; color: #334155; border-left: 2pt solid #64748b; margin-bottom: 4pt; background: #f8fafc; border-radius: 0 4pt 4pt 0;">
+                                    {!obs}
+                                </div>
+                            </apex:repeat>
+                        </div>
+                    </apex:outputPanel>
+                </div>
+            </apex:outputPanel>
+
+            <!-- ================================ -->
+            <!-- COMPARATIVE ANALYSIS - INCREASES -->
+            <!-- ================================ -->
+            <apex:outputPanel rendered="{!hasLargestIncreases}" layout="none">
+                <div class="section">
+                    <div class="section-title warning">Largest Increases</div>
+                    <table class="data-table" style="width: 100%; border-collapse: collapse; font-size: 6.5pt;">
+                        <thead>
+                            <tr style="background: #fef3c7;">
+                                <th style="padding: 6pt 8pt; text-align: left; border-bottom: 1pt solid #fcd34d; font-weight: 600; color: #92400e;">Loan</th>
+                                <th style="padding: 6pt 8pt; text-align: left; border-bottom: 1pt solid #fcd34d; font-weight: 600; color: #92400e;">Field</th>
+                                <th style="padding: 6pt 8pt; text-align: right; border-bottom: 1pt solid #fcd34d; font-weight: 600; color: #92400e;">From</th>
+                                <th style="padding: 6pt 8pt; text-align: right; border-bottom: 1pt solid #fcd34d; font-weight: 600; color: #92400e;">To</th>
+                                <th style="padding: 6pt 8pt; text-align: center; border-bottom: 1pt solid #fcd34d; font-weight: 600; color: #92400e;">Change</th>
+                                <th style="padding: 6pt 8pt; text-align: left; border-bottom: 1pt solid #fcd34d; font-weight: 600; color: #92400e;">Significance</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <apex:repeat value="{!largestIncreases}" var="inc">
+                                <tr style="border-bottom: 0.5pt solid #fef3c7;">
+                                    <td style="padding: 6pt 8pt; font-weight: 500;">{!inc.loanName}</td>
+                                    <td style="padding: 6pt 8pt;">{!inc.fieldLabel}</td>
+                                    <td style="padding: 6pt 8pt; text-align: right; color: #64748b;">{!inc.fromValue}</td>
+                                    <td style="padding: 6pt 8pt; text-align: right; font-weight: 500;">{!inc.toValue}</td>
+                                    <td style="padding: 6pt 8pt; text-align: center; color: #d97706; font-weight: 600;">{!inc.changePct}</td>
+                                    <td style="padding: 6pt 8pt; font-size: 6pt; color: #78350f;">{!inc.materiality}</td>
+                                </tr>
+                            </apex:repeat>
+                        </tbody>
+                    </table>
+                </div>
+            </apex:outputPanel>
+
+            <!-- ================================ -->
+            <!-- COMPARATIVE ANALYSIS - DECREASES -->
+            <!-- ================================ -->
+            <apex:outputPanel rendered="{!hasLargestDecreases}" layout="none">
+                <div class="section">
+                    <div class="section-title success">Largest Decreases</div>
+                    <table class="data-table" style="width: 100%; border-collapse: collapse; font-size: 6.5pt;">
+                        <thead>
+                            <tr style="background: #dcfce7;">
+                                <th style="padding: 6pt 8pt; text-align: left; border-bottom: 1pt solid #86efac; font-weight: 600; color: #166534;">Loan</th>
+                                <th style="padding: 6pt 8pt; text-align: left; border-bottom: 1pt solid #86efac; font-weight: 600; color: #166534;">Field</th>
+                                <th style="padding: 6pt 8pt; text-align: right; border-bottom: 1pt solid #86efac; font-weight: 600; color: #166534;">From</th>
+                                <th style="padding: 6pt 8pt; text-align: right; border-bottom: 1pt solid #86efac; font-weight: 600; color: #166534;">To</th>
+                                <th style="padding: 6pt 8pt; text-align: center; border-bottom: 1pt solid #86efac; font-weight: 600; color: #166534;">Change</th>
+                                <th style="padding: 6pt 8pt; text-align: left; border-bottom: 1pt solid #86efac; font-weight: 600; color: #166534;">Significance</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <apex:repeat value="{!largestDecreases}" var="dec">
+                                <tr style="border-bottom: 0.5pt solid #dcfce7;">
+                                    <td style="padding: 6pt 8pt; font-weight: 500;">{!dec.loanName}</td>
+                                    <td style="padding: 6pt 8pt;">{!dec.fieldLabel}</td>
+                                    <td style="padding: 6pt 8pt; text-align: right; color: #64748b;">{!dec.fromValue}</td>
+                                    <td style="padding: 6pt 8pt; text-align: right; font-weight: 500;">{!dec.toValue}</td>
+                                    <td style="padding: 6pt 8pt; text-align: center; color: #16a34a; font-weight: 600;">{!dec.changePct}</td>
+                                    <td style="padding: 6pt 8pt; font-size: 6pt; color: #14532d;">{!dec.materiality}</td>
+                                </tr>
+                            </apex:repeat>
+                        </tbody>
+                    </table>
+                </div>
+            </apex:outputPanel>
+
+            <!-- ================================ -->
+            <!-- RISK HEAT MAP -->
+            <!-- ================================ -->
+            <apex:outputPanel rendered="{!hasRiskHeatMap}" layout="none">
+                <div class="section">
+                    <div class="section-title risk">Risk Heat Map</div>
+                    <table class="data-table" style="width: 100%; border-collapse: collapse; font-size: 6.5pt;">
+                        <thead>
+                            <tr style="background: #f1f5f9;">
+                                <th style="padding: 6pt 8pt; text-align: left; border-bottom: 1pt solid #e2e8f0; font-weight: 600;">Loan</th>
+                                <th style="padding: 6pt 8pt; text-align: center; border-bottom: 1pt solid #e2e8f0; font-weight: 600;">Credit</th>
+                                <th style="padding: 6pt 8pt; text-align: center; border-bottom: 1pt solid #e2e8f0; font-weight: 600;">Concentration</th>
+                                <th style="padding: 6pt 8pt; text-align: center; border-bottom: 1pt solid #e2e8f0; font-weight: 600;">Collateral</th>
+                                <th style="padding: 6pt 8pt; text-align: center; border-bottom: 1pt solid #e2e8f0; font-weight: 600;">Structural</th>
+                                <th style="padding: 6pt 8pt; text-align: center; border-bottom: 1pt solid #e2e8f0; font-weight: 700;">OVERALL</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <apex:repeat value="{!riskHeatMap}" var="row">
+                                <tr style="border-bottom: 0.5pt solid #f1f5f9;">
+                                    <td style="padding: 6pt 8pt; font-weight: 500;">{!row.loanName}</td>
+                                    <td style="padding: 6pt 8pt; text-align: center;"><span class="badge {!row.creditRiskClass}">{!row.creditRisk}</span></td>
+                                    <td style="padding: 6pt 8pt; text-align: center;"><span class="badge {!row.concentrationRiskClass}">{!row.concentrationRisk}</span></td>
+                                    <td style="padding: 6pt 8pt; text-align: center;"><span class="badge {!row.collateralRiskClass}">{!row.collateralRisk}</span></td>
+                                    <td style="padding: 6pt 8pt; text-align: center;"><span class="badge {!row.structuralRiskClass}">{!row.structuralRisk}</span></td>
+                                    <td style="padding: 6pt 8pt; text-align: center;"><span class="badge {!row.overallRiskClass}" style="font-weight: 700;">{!row.overallRisk}</span></td>
+                                </tr>
+                            </apex:repeat>
+                        </tbody>
+                    </table>
+                </div>
+            </apex:outputPanel>
+
+            <!-- ================================ -->
+            <!-- ACTION ITEMS BY OWNER -->
+            <!-- ================================ -->
+            <apex:outputPanel rendered="{!OR(hasRmActionItems, hasCreditActionItems, hasRiskCommitteeItems)}" layout="none">
+                <div class="section">
+                    <div class="section-title info">Action Items by Owner</div>
+                    <div style="display: table; width: 100%; border-spacing: 8pt 0;">
+                        <apex:outputPanel rendered="{!hasRmActionItems}" layout="none">
+                            <div style="display: table-cell; width: 33%; vertical-align: top;">
+                                <div style="background: #eff6ff; padding: 8pt; border-radius: 4pt;">
+                                    <div style="font-weight: 600; color: #1e40af; margin-bottom: 6pt; font-size: 7pt;">RELATIONSHIP MANAGER</div>
+                                    <ul style="margin: 0; padding-left: 12pt; font-size: 6pt; color: #1e3a8a;">
+                                        <apex:repeat value="{!rmActionItems}" var="item">
+                                            <li style="margin-bottom: 3pt;">{!item}</li>
+                                        </apex:repeat>
+                                    </ul>
+                                </div>
+                            </div>
+                        </apex:outputPanel>
+                        <apex:outputPanel rendered="{!hasCreditActionItems}" layout="none">
+                            <div style="display: table-cell; width: 33%; vertical-align: top;">
+                                <div style="background: #fef3c7; padding: 8pt; border-radius: 4pt;">
+                                    <div style="font-weight: 600; color: #92400e; margin-bottom: 6pt; font-size: 7pt;">CREDIT ANALYST</div>
+                                    <ul style="margin: 0; padding-left: 12pt; font-size: 6pt; color: #78350f;">
+                                        <apex:repeat value="{!creditActionItems}" var="item">
+                                            <li style="margin-bottom: 3pt;">{!item}</li>
+                                        </apex:repeat>
+                                    </ul>
+                                </div>
+                            </div>
+                        </apex:outputPanel>
+                        <apex:outputPanel rendered="{!hasRiskCommitteeItems}" layout="none">
+                            <div style="display: table-cell; width: 33%; vertical-align: top;">
+                                <div style="background: #fee2e2; padding: 8pt; border-radius: 4pt;">
+                                    <div style="font-weight: 600; color: #991b1b; margin-bottom: 6pt; font-size: 7pt;">RISK COMMITTEE</div>
+                                    <ul style="margin: 0; padding-left: 12pt; font-size: 6pt; color: #7f1d1d;">
+                                        <apex:repeat value="{!riskCommitteeItems}" var="item">
+                                            <li style="margin-bottom: 3pt;">{!item}</li>
+                                        </apex:repeat>
+                                    </ul>
+                                </div>
+                            </div>
+                        </apex:outputPanel>
+                    </div>
+                </div>
+            </apex:outputPanel>
+
+            <!-- ================================ -->
+            <!-- UNCHANGED CONCERNS -->
+            <!-- ================================ -->
+            <apex:outputPanel rendered="{!hasUnchangedConcerns}" layout="none">
+                <div class="section">
+                    <div class="section-title warning">Areas Requiring Attention (Unchanged)</div>
+                    <ul class="bullet-list">
+                        <apex:repeat value="{!unchangedConcerns}" var="concern">
+                            <li>{!concern}</li>
+                        </apex:repeat>
+                    </ul>
+                </div>
+            </apex:outputPanel>
+
+        </apex:outputPanel>
+
+        <!-- ========================= -->
+        <!-- EXECUTIVE REPORT TEMPLATE -->
+        <!-- (Credit Approval Decision) -->
+        <!-- ========================= -->
+        <apex:outputPanel rendered="{!isExecutiveReport}" layout="none">
+
+            <!-- CREDIT RECOMMENDATION BANNER -->
+            <apex:outputPanel rendered="{!NOT(ISBLANK(creditRecommendation))}" layout="none">
+                <div class="recommendation-banner {!creditRecommendationClass}">
+                    <div style="display: table; width: 100%;">
+                        <div style="display: table-cell; vertical-align: middle;">
+                            <div class="recommendation-label">CREDIT COMMITTEE RECOMMENDATION</div>
+                            <div class="recommendation-decision">{!creditRecommendation}</div>
+                            <apex:outputPanel rendered="{!NOT(ISBLANK(confidenceLevel))}" layout="none">
+                                <div class="recommendation-confidence">Confidence: {!confidenceLevel}</div>
+                            </apex:outputPanel>
+                        </div>
+                        <div style="display: table-cell; text-align: right; vertical-align: middle; width: 30%;">
+                            <apex:outputPanel rendered="{!NOT(ISBLANK(overallRiskLevel))}" layout="none">
+                                <div class="risk-indicator-box">
+                                    <div class="stat-label">Risk Level</div>
+                                    <div class="stat-value">{!overallRiskLevel}</div>
+                                    <apex:outputPanel rendered="{!NOT(ISBLANK(riskTrend))}" layout="none">
+                                        <div class="stat-subtext">{!riskTrend}</div>
+                                    </apex:outputPanel>
+                                </div>
+                            </apex:outputPanel>
+                        </div>
+                    </div>
+                </div>
+            </apex:outputPanel>
+
+            <!-- Rationale -->
+            <apex:outputPanel rendered="{!NOT(ISBLANK(recommendationRationale))}" layout="none">
+                <div class="section">
+                    <div class="section-title info">Recommendation Rationale</div>
+                    <div class="summary-box">
+                        <div class="summary-text">{!recommendationRationale}</div>
+                    </div>
+                </div>
+            </apex:outputPanel>
+
+            <!-- Portfolio Snapshot Stats -->
+            <apex:outputPanel rendered="{!OR(NOT(ISBLANK(totalExposure)), NOT(ISBLANK(portfolioQuality)))}" layout="none">
+                <div class="summary-stats">
+                    <apex:outputPanel rendered="{!NOT(ISBLANK(totalExposure))}" layout="none">
+                        <div class="stat-card">
+                            <div class="stat-label">Total Exposure</div>
+                            <div class="stat-value">{!totalExposure}</div>
+                            <apex:outputPanel rendered="{!NOT(ISBLANK(exposureChange))}" layout="none">
+                                <div class="stat-subtext">{!exposureChange}</div>
+                            </apex:outputPanel>
+                        </div>
+                    </apex:outputPanel>
+                    <apex:outputPanel rendered="{!NOT(ISBLANK(portfolioQuality))}" layout="none">
+                        <div class="stat-card">
+                            <div class="stat-label">Portfolio Quality</div>
+                            <div class="stat-value">{!portfolioQuality}</div>
+                        </div>
+                    </apex:outputPanel>
+                    <apex:outputPanel rendered="{!NOT(ISBLANK(relationshipQuality))}" layout="none">
+                        <div class="stat-card">
+                            <div class="stat-label">Relationship</div>
+                            <div class="stat-value">{!relationshipQuality}</div>
+                        </div>
+                    </apex:outputPanel>
+                    <apex:outputPanel rendered="{!NOT(ISBLANK(averageRiskGrade))}" layout="none">
+                        <div class="stat-card">
+                            <div class="stat-label">Avg Risk Grade</div>
+                            <div class="stat-value">{!averageRiskGrade}</div>
+                        </div>
+                    </apex:outputPanel>
+                </div>
+            </apex:outputPanel>
+
+            <!-- Approval Conditions (if Conditional Approve) -->
+            <apex:outputPanel rendered="{!hasApprovalConditions}" layout="none">
+                <div class="section">
+                    <div class="section-title warning">Conditions for Approval</div>
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th style="width: 70%;">Condition</th>
+                                <th style="width: 20%;">Category</th>
+                                <th style="width: 10%;">Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <apex:repeat value="{!approvalConditions}" var="cond">
+                                <tr>
+                                    <td>{!cond.condition}</td>
+                                    <td>{!cond.category}</td>
+                                    <td><span class="badge badge-high">{!cond.status}</span></td>
+                                </tr>
+                            </apex:repeat>
+                        </tbody>
+                    </table>
+                </div>
+            </apex:outputPanel>
+
+            <!-- Key Highlights -->
+            <apex:outputPanel rendered="{!hasKeyHighlights}" layout="none">
+                <div class="section">
+                    <div class="section-title success">Key Highlights</div>
+                    <ul class="bullet-list">
+                        <apex:repeat value="{!keyHighlights}" var="highlight">
+                            <li>{!highlight}</li>
+                        </apex:repeat>
+                    </ul>
+                </div>
+            </apex:outputPanel>
+
+            <!-- Material Risks -->
+            <apex:outputPanel rendered="{!hasMaterialRisks}" layout="none">
+                <div class="section">
+                    <div class="section-title risk">Material Risks</div>
+                    <div class="alert-box">
+                        <div class="alert-label">Risk Factors Requiring Attention</div>
+                        <ul class="alert-list">
+                            <apex:repeat value="{!materialRisks}" var="risk">
+                                <li>{!risk}</li>
+                            </apex:repeat>
+                        </ul>
+                    </div>
+                </div>
+            </apex:outputPanel>
+
+            <!-- Relationship & Strategic Context -->
+            <apex:outputPanel rendered="{!OR(NOT(ISBLANK(relationshipValue)), NOT(ISBLANK(strategicAlignment)))}" layout="none">
+                <div class="section">
+                    <div class="section-title info">Relationship &amp; Strategic Context</div>
+                    <div class="two-column-grid">
+                        <div class="two-column-row">
+                            <apex:outputPanel rendered="{!NOT(ISBLANK(relationshipValue))}" layout="none">
+                                <div class="two-column-cell">
+                                    <div class="info-card">
+                                        <div class="info-card-title">Relationship Value</div>
+                                        <div class="info-card-content">{!relationshipValue}</div>
+                                    </div>
+                                </div>
+                            </apex:outputPanel>
+                            <apex:outputPanel rendered="{!NOT(ISBLANK(strategicAlignment))}" layout="none">
+                                <div class="two-column-cell">
+                                    <div class="info-card">
+                                        <div class="info-card-title">Strategic Alignment</div>
+                                        <div class="info-card-content">{!strategicAlignment}</div>
+                                    </div>
+                                </div>
+                            </apex:outputPanel>
+                        </div>
+                    </div>
+                </div>
+            </apex:outputPanel>
+
+            <!-- Loan Comparison Table -->
+            <apex:outputPanel rendered="{!hasLoanComparisonTable}" layout="none">
+                <div class="section">
+                    <div class="section-title info">Loan-by-Loan Comparison</div>
+                    <table class="data-table" style="width: 100%; border-collapse: collapse; font-size: 6.5pt;">
+                        <thead>
+                            <tr style="background: #f1f5f9;">
+                                <th style="padding: 6pt 8pt; text-align: left; border-bottom: 1pt solid #e2e8f0; font-weight: 600; color: #475569;">Loan Name</th>
+                                <th style="padding: 6pt 8pt; text-align: right; border-bottom: 1pt solid #e2e8f0; font-weight: 600; color: #475569;">Proposed</th>
+                                <th style="padding: 6pt 8pt; text-align: right; border-bottom: 1pt solid #e2e8f0; font-weight: 600; color: #475569;">Existing</th>
+                                <th style="padding: 6pt 8pt; text-align: center; border-bottom: 1pt solid #e2e8f0; font-weight: 600; color: #475569;">Change</th>
+                                <th style="padding: 6pt 8pt; text-align: center; border-bottom: 1pt solid #e2e8f0; font-weight: 600; color: #475569;">Grade</th>
+                                <th style="padding: 6pt 8pt; text-align: left; border-bottom: 1pt solid #e2e8f0; font-weight: 600; color: #475569;">Key Concern</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <apex:repeat value="{!loanComparisonTable}" var="row">
+                                <tr style="border-bottom: 0.5pt solid #f1f5f9;">
+                                    <td style="padding: 6pt 8pt; color: #0f172a; font-weight: 500;">{!row.loanName}</td>
+                                    <td style="padding: 6pt 8pt; text-align: right; color: #0f172a;">{!row.proposedAmount}</td>
+                                    <td style="padding: 6pt 8pt; text-align: right; color: #64748b;">{!row.existingAmount}</td>
+                                    <td style="padding: 6pt 8pt; text-align: center; color: {!IF(CONTAINS(row.changePct, '+'), '#16a34a', IF(CONTAINS(row.changePct, '-'), '#dc2626', '#64748b'))}; font-weight: 500;">{!row.changePct}</td>
+                                    <td style="padding: 6pt 8pt; text-align: center;">{!row.riskGrade}</td>
+                                    <td style="padding: 6pt 8pt; color: {!IF(row.hasConcern, '#dc2626', '#64748b')}; font-size: 6pt;">{!row.keyConcern}</td>
+                                </tr>
+                            </apex:repeat>
+                        </tbody>
+                    </table>
+                </div>
+            </apex:outputPanel>
+
+            <!-- Strategic Recommendations / Next Steps -->
+            <apex:outputPanel rendered="{!hasStrategicRecommendations}" layout="none">
+                <div class="section">
+                    <div class="section-title info">Required Actions</div>
+                    <apex:repeat value="{!strategicRecommendations}" var="rec">
+                        <div class="recommendation-item {!rec.priorityClass}">
+                            <div class="recommendation-header">
+                                <span class="recommendation-text">{!rec.recommendation}</span>
+                                <apex:outputPanel rendered="{!NOT(ISBLANK(rec.priority))}" layout="none">
+                                    <span class="recommendation-priority">
+                                        <span class="badge badge-{!IF(rec.priority == 'High', 'high', IF(rec.priority == 'Low', 'low', 'medium'))}">{!rec.priority}</span>
+                                    </span>
+                                </apex:outputPanel>
+                            </div>
+                            <apex:outputPanel rendered="{!NOT(ISBLANK(rec.rationale))}" layout="none">
+                                <div class="recommendation-rationale">{!rec.rationale}</div>
+                            </apex:outputPanel>
+                        </div>
+                    </apex:repeat>
+                </div>
+            </apex:outputPanel>
+
+        </apex:outputPanel>
+
+        <!-- ========================= -->
+        <!-- COMPLIANCE CHECK TEMPLATE -->
+        <!-- (Three Pillars: Internal + Regulatory + Covenant) -->
+        <!-- ========================= -->
+        <apex:outputPanel rendered="{!isComplianceCheck}" layout="none">
+
+            <!-- Compliance Dashboard Header -->
+            <div class="summary-stats">
+                <div class="stat-card compliance">
+                    <div class="stat-label">Overall Status</div>
+                    <div class="stat-value {!complianceStatusClass}">{!complianceStatus}</div>
+                    <div class="stat-subtext">Compliance Assessment</div>
+                </div>
+                <apex:outputPanel rendered="{!AND(NOT(ISNULL(complianceScore)), complianceScore > 0)}" layout="none">
+                    <div class="stat-card">
+                        <div class="stat-label">Compliance Score</div>
+                        <div class="stat-value {!complianceScoreClass}">{!complianceScore}/100</div>
+                        <apex:outputPanel rendered="{!NOT(ISBLANK(complianceTrend))}" layout="none">
+                            <div class="stat-subtext">{!complianceTrend}</div>
+                        </apex:outputPanel>
+                    </div>
+                </apex:outputPanel>
+                <apex:outputPanel rendered="{!AND(NOT(ISNULL(totalPolicyBreaches)), totalPolicyBreaches > 0)}" layout="none">
+                    <div class="stat-card high-risk">
+                        <div class="stat-label">Policy Exceptions</div>
+                        <div class="stat-value">{!totalPolicyBreaches}</div>
+                        <div class="stat-subtext">Requiring Review</div>
+                    </div>
+                </apex:outputPanel>
+                <apex:outputPanel rendered="{!OR(AND(NOT(ISNULL(covenantBreachCount)), covenantBreachCount > 0), AND(NOT(ISNULL(covenantAtRiskCount)), covenantAtRiskCount > 0))}" layout="none">
+                    <div class="stat-card high-risk">
+                        <div class="stat-label">Covenant Issues</div>
+                        <div class="stat-value">{!NULLVALUE(covenantBreachCount, 0) + NULLVALUE(covenantAtRiskCount, 0)}</div>
+                        <div class="stat-subtext">{!NULLVALUE(covenantBreachCount, 0)} Breached | {!NULLVALUE(covenantAtRiskCount, 0)} At Risk</div>
+                    </div>
+                </apex:outputPanel>
+            </div>
+
+            <!-- =========================================== -->
+            <!-- PILLAR 1: INTERNAL POLICY COMPLIANCE -->
+            <!-- =========================================== -->
+            <div class="section">
+                <div class="section-title warning">1. Internal Policy Compliance</div>
+
+                <!-- Policy Status Banner -->
+                <apex:outputPanel rendered="{!NOT(ISBLANK(internalPolicyStatus))}" layout="none">
+                    <div class="summary-box {!IF(internalPolicyStatusClass == 'status-compliant', '', 'info')}">
+                        <div class="summary-label">Policy Status: {!internalPolicyStatus}</div>
+                    </div>
+                </apex:outputPanel>
+
+                <!-- Credit Limit Breaches (LTV, DSCR) -->
+                <apex:outputPanel rendered="{!hasCreditLimitBreaches}" layout="none">
+                    <div style="margin-bottom: 12pt;">
+                        <div style="font-size: 7pt; font-weight: 600; color: #0f172a; margin-bottom: 6pt;">Credit Metric Exceptions</div>
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th style="width: 22%;">Loan</th>
+                                    <th style="width: 12%;">Metric</th>
+                                    <th style="width: 12%;">Current</th>
+                                    <th style="width: 12%;">Limit</th>
+                                    <th style="width: 10%;">Variance</th>
+                                    <th style="width: 10%;">Severity</th>
+                                    <th style="width: 22%;">Exception Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <apex:repeat value="{!creditLimitBreaches}" var="breach">
+                                    <tr>
+                                        <td style="font-weight: 600;">{!breach.loanName}</td>
+                                        <td>{!breach.metricName}</td>
+                                        <td style="font-weight: 600; color: #dc2626;">{!breach.currentValue}</td>
+                                        <td>{!breach.policyLimit}</td>
+                                        <td style="color: #d97706;">{!breach.variance}</td>
+                                        <td><span class="badge badge-{!breach.severityClass}">{!breach.severity}</span></td>
+                                        <td>
+                                            {!breach.exceptionStatus}
+                                            <apex:outputPanel rendered="{!NOT(ISBLANK(breach.approvedBy))}" layout="none">
+                                                <span style="color: #64748b;"> ({!breach.approvedBy})</span>
+                                            </apex:outputPanel>
+                                        </td>
+                                    </tr>
+                                </apex:repeat>
+                            </tbody>
+                        </table>
+                    </div>
+                </apex:outputPanel>
+
+                <!-- Pricing Exceptions -->
+                <apex:outputPanel rendered="{!hasPricingExceptions}" layout="none">
+                    <div style="margin-bottom: 12pt;">
+                        <div style="font-size: 7pt; font-weight: 600; color: #0f172a; margin-bottom: 6pt;">Pricing Exceptions</div>
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th style="width: 25%;">Loan</th>
+                                    <th style="width: 15%;">Current Rate</th>
+                                    <th style="width: 15%;">Floor Rate</th>
+                                    <th style="width: 15%;">Variance</th>
+                                    <th style="width: 30%;">Exception Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <apex:repeat value="{!pricingExceptions}" var="pricing">
+                                    <tr>
+                                        <td style="font-weight: 600;">{!pricing.loanName}</td>
+                                        <td style="color: #dc2626;">{!pricing.currentValue}</td>
+                                        <td>{!pricing.policyLimit}</td>
+                                        <td style="color: #d97706;">{!pricing.variance}</td>
+                                        <td>{!pricing.exceptionStatus}</td>
+                                    </tr>
+                                </apex:repeat>
+                            </tbody>
+                        </table>
+                    </div>
+                </apex:outputPanel>
+
+                <!-- Tenor Exceptions -->
+                <apex:outputPanel rendered="{!hasTenorExceptions}" layout="none">
+                    <div style="margin-bottom: 12pt;">
+                        <div style="font-size: 7pt; font-weight: 600; color: #0f172a; margin-bottom: 6pt;">Tenor Exceptions</div>
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th style="width: 25%;">Loan</th>
+                                    <th style="width: 15%;">Current Tenor</th>
+                                    <th style="width: 15%;">Maximum</th>
+                                    <th style="width: 15%;">Variance</th>
+                                    <th style="width: 30%;">Exception Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <apex:repeat value="{!tenorExceptions}" var="tenor">
+                                    <tr>
+                                        <td style="font-weight: 600;">{!tenor.loanName}</td>
+                                        <td style="color: #dc2626;">{!tenor.currentValue}</td>
+                                        <td>{!tenor.policyLimit}</td>
+                                        <td style="color: #d97706;">{!tenor.variance}</td>
+                                        <td>{!tenor.exceptionStatus}</td>
+                                    </tr>
+                                </apex:repeat>
+                            </tbody>
+                        </table>
+                    </div>
+                </apex:outputPanel>
+
+                <!-- Legacy Policy Issues (fallback) -->
+                <apex:outputPanel rendered="{!AND(hasPolicyIssues, NOT(hasCreditLimitBreaches), NOT(hasPricingExceptions))}" layout="none">
+                    <apex:repeat value="{!policyIssues}" var="issue">
+                        <div class="compliance-item">{!issue}</div>
+                    </apex:repeat>
+                </apex:outputPanel>
+            </div>
+
+            <!-- =========================================== -->
+            <!-- PILLAR 2: REGULATORY COMPLIANCE -->
+            <!-- =========================================== -->
+            <div class="section">
+                <div class="section-title risk">2. Regulatory Compliance</div>
+
+                <!-- Regulatory Status Banner -->
+                <apex:outputPanel rendered="{!NOT(ISBLANK(regulatoryStatus))}" layout="none">
+                    <div class="summary-box {!IF(regulatoryStatusClass == 'status-compliant', '', 'info')}">
+                        <div class="summary-label">Regulatory Status: {!regulatoryStatus}</div>
+                        <apex:outputPanel rendered="{!NOT(ISBLANK(regulatorySummary))}" layout="none">
+                            <div class="summary-text">{!regulatorySummary}</div>
+                        </apex:outputPanel>
+                    </div>
+                </apex:outputPanel>
+
+                <!-- Large Exposure Monitoring -->
+                <apex:outputPanel rendered="{!hasLargeExposures}" layout="none">
+                    <div style="margin-bottom: 12pt;">
+                        <div style="font-size: 7pt; font-weight: 600; color: #0f172a; margin-bottom: 6pt;">
+                            Large Exposure Monitoring
+                            <apex:outputPanel rendered="{!NOT(ISBLANK(largeExposureLimit))}" layout="none">
+                                <span style="font-weight: 400; color: #64748b;"> (Regulatory Limit: {!largeExposureLimit})</span>
+                            </apex:outputPanel>
+                        </div>
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th style="width: 30%;">Borrower</th>
+                                    <th style="width: 20%;">Exposure</th>
+                                    <th style="width: 15%;">% of Limit</th>
+                                    <th style="width: 15%;">Limit</th>
+                                    <th style="width: 20%;">Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <apex:repeat value="{!largeExposures}" var="exposure">
+                                    <tr>
+                                        <td style="font-weight: 600;">{!exposure.borrower}</td>
+                                        <td>{!exposure.exposureAmount}</td>
+                                        <td style="font-weight: 600; color: {!IF(exposure.statusClass == 'status-non-compliant', '#dc2626', '#0f172a')};">{!exposure.exposurePct}</td>
+                                        <td>{!exposure.regulatoryLimit}</td>
+                                        <td><span class="badge badge-{!IF(exposure.statusClass == 'status-compliant', 'success', IF(exposure.statusClass == 'status-non-compliant', 'high', 'medium'))}">{!exposure.status}</span></td>
+                                    </tr>
+                                </apex:repeat>
+                            </tbody>
+                        </table>
+                    </div>
+                </apex:outputPanel>
+
+                <!-- Concentration Breaches -->
+                <apex:outputPanel rendered="{!hasConcentrationBreaches}" layout="none">
+                    <div style="margin-bottom: 12pt;">
+                        <div style="font-size: 7pt; font-weight: 600; color: #0f172a; margin-bottom: 6pt;">Concentration Limit Monitoring</div>
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th style="width: 30%;">Concentration Type</th>
+                                    <th style="width: 20%;">Current Exposure</th>
+                                    <th style="width: 15%;">Percentage</th>
+                                    <th style="width: 15%;">Limit</th>
+                                    <th style="width: 20%;">Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <apex:repeat value="{!concentrationBreaches}" var="conc">
+                                    <tr>
+                                        <td style="font-weight: 600;">{!conc.borrower}</td>
+                                        <td>{!conc.exposureAmount}</td>
+                                        <td style="color: #d97706;">{!conc.exposurePct}</td>
+                                        <td>{!conc.regulatoryLimit}</td>
+                                        <td><span class="badge badge-{!IF(conc.statusClass == 'status-compliant', 'success', 'high')}">{!conc.status}</span></td>
+                                    </tr>
+                                </apex:repeat>
+                            </tbody>
+                        </table>
+                    </div>
+                </apex:outputPanel>
+
+                <!-- Legacy Compliance Concerns (fallback) -->
+                <apex:outputPanel rendered="{!AND(hasComplianceConcerns, NOT(hasLargeExposures), NOT(hasConcentrationBreaches))}" layout="none">
+                    <apex:repeat value="{!complianceConcerns}" var="concern">
+                        <div class="compliance-item concern">{!concern}</div>
+                    </apex:repeat>
+                </apex:outputPanel>
+            </div>
+
+            <!-- =========================================== -->
+            <!-- PILLAR 3: COVENANT MONITORING -->
+            <!-- =========================================== -->
+            <div class="section">
+                <div class="section-title info">3. Covenant Monitoring</div>
+
+                <!-- Covenant Status Banner -->
+                <apex:outputPanel rendered="{!NOT(ISBLANK(covenantStatus))}" layout="none">
+                    <div class="summary-box info">
+                        <div class="summary-label">
+                            Covenant Status: {!covenantStatus}
+                            <apex:outputPanel rendered="{!NOT(ISBLANK(nextCovenantTestDate))}" layout="none">
+                                <span style="font-weight: 400;"> | Next Test: {!nextCovenantTestDate}</span>
+                            </apex:outputPanel>
+                        </div>
+                    </div>
+                </apex:outputPanel>
+
+                <!-- Financial Covenants -->
+                <apex:outputPanel rendered="{!hasFinancialCovenants}" layout="none">
+                    <div style="margin-bottom: 12pt;">
+                        <div style="font-size: 7pt; font-weight: 600; color: #0f172a; margin-bottom: 6pt;">Financial Covenants</div>
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th style="width: 18%;">Loan</th>
+                                    <th style="width: 18%;">Covenant</th>
+                                    <th style="width: 12%;">Required</th>
+                                    <th style="width: 12%;">Actual</th>
+                                    <th style="width: 10%;">Headroom</th>
+                                    <th style="width: 10%;">Trend</th>
+                                    <th style="width: 10%;">Status</th>
+                                    <th style="width: 10%;">Frequency</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <apex:repeat value="{!financialCovenants}" var="cov">
+                                    <tr>
+                                        <td style="font-weight: 600;">{!cov.loanName}</td>
+                                        <td>{!cov.covenantName}</td>
+                                        <td>{!cov.requirement}</td>
+                                        <td style="font-weight: 600;">{!cov.actualValue}</td>
+                                        <td style="color: {!IF(cov.statusClass == 'covenant-breach', '#dc2626', IF(cov.statusClass == 'covenant-at-risk', '#d97706', '#16a34a'))};">{!cov.headroom}</td>
+                                        <td>{!cov.trend}</td>
+                                        <td><span class="badge badge-{!IF(cov.statusClass == 'covenant-compliant', 'success', IF(cov.statusClass == 'covenant-breach', 'high', IF(cov.statusClass == 'covenant-at-risk', 'medium', 'info')))}">{!cov.status}</span></td>
+                                        <td style="font-size: 5.5pt; color: #64748b;">{!cov.testFrequency}</td>
+                                    </tr>
+                                </apex:repeat>
+                            </tbody>
+                        </table>
+                    </div>
+                </apex:outputPanel>
+
+                <!-- Non-Financial Covenants -->
+                <apex:outputPanel rendered="{!hasNonFinancialCovenants}" layout="none">
+                    <div style="margin-bottom: 12pt;">
+                        <div style="font-size: 7pt; font-weight: 600; color: #0f172a; margin-bottom: 6pt;">Non-Financial / Information Covenants</div>
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th style="width: 20%;">Loan</th>
+                                    <th style="width: 25%;">Covenant</th>
+                                    <th style="width: 25%;">Requirement</th>
+                                    <th style="width: 15%;">Status</th>
+                                    <th style="width: 15%;">Due Date</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <apex:repeat value="{!nonFinancialCovenants}" var="cov">
+                                    <tr>
+                                        <td style="font-weight: 600;">{!cov.loanName}</td>
+                                        <td>{!cov.covenantName}</td>
+                                        <td style="font-size: 6pt;">{!cov.requirement}</td>
+                                        <td><span class="badge badge-{!IF(cov.statusClass == 'covenant-compliant', 'success', IF(cov.statusClass == 'covenant-breach', 'high', 'medium'))}">{!cov.status}</span></td>
+                                        <td style="font-size: 5.5pt; color: #64748b;">{!cov.nextTestDate}</td>
+                                    </tr>
+                                </apex:repeat>
+                            </tbody>
+                        </table>
+                    </div>
+                </apex:outputPanel>
+            </div>
+
+            <!-- =========================================== -->
+            <!-- DOCUMENTATION GAPS -->
+            <!-- =========================================== -->
+            <apex:outputPanel rendered="{!hasDocumentationGaps}" layout="none">
+                <div class="section">
+                    <div class="section-title warning">Documentation Gaps</div>
+                    <apex:repeat value="{!documentationGaps}" var="gap">
+                        <div class="compliance-item gap">{!gap}</div>
+                    </apex:repeat>
+                </div>
+            </apex:outputPanel>
+
+            <!-- =========================================== -->
+            <!-- REMEDIATION PLAN -->
+            <!-- =========================================== -->
+            <apex:outputPanel rendered="{!hasRemediationRecommendations}" layout="none">
+                <div class="section">
+                    <div class="section-title success">Remediation Plan</div>
+                    <apex:repeat value="{!remediationRecommendations}" var="rec">
+                        <div class="recommendation-item {!rec.priorityClass}">
+                            <div class="recommendation-header">
+                                <span class="recommendation-text">{!rec.recommendation}</span>
+                                <span class="recommendation-priority">
+                                    <span class="badge badge-{!IF(rec.priority == 'High', 'high', IF(rec.priority == 'Low', 'low', 'medium'))}">{!rec.priority}</span>
+                                </span>
+                            </div>
+                            <apex:outputPanel rendered="{!NOT(ISBLANK(rec.rationale))}" layout="none">
+                                <div class="recommendation-rationale">{!rec.rationale}</div>
+                            </apex:outputPanel>
+                        </div>
+                    </apex:repeat>
+                </div>
+            </apex:outputPanel>
+
+        </apex:outputPanel>
+
+        <!-- ============================ -->
+        <!-- METRICS DASHBOARD TEMPLATE   -->
+        <!-- ============================ -->
+        <apex:outputPanel rendered="{!isMetricsDashboard}" layout="none">
+
+            <!-- Portfolio Summary -->
+            <apex:outputPanel rendered="{!NOT(ISBLANK(portfolioSummary))}" layout="none">
+                <div class="section">
+                    <div class="section-title info">Portfolio Summary</div>
+                    <div class="summary-box info">
+                        <div class="summary-label">Overview</div>
+                        <div class="summary-text">{!portfolioSummary}</div>
+                    </div>
+                </div>
+            </apex:outputPanel>
+
+            <!-- Performance Metrics -->
+            <apex:outputPanel rendered="{!hasPerformanceMetrics}" layout="none">
+                <div class="section">
+                    <div class="section-title info">Performance Metrics</div>
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th style="width: 50%;">Metric</th>
+                                <th style="width: 50%;">Value</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <apex:repeat value="{!performanceMetrics}" var="metric">
+                                <tr>
+                                    <td style="font-weight: 600; color: #64748b;">{!metric.label}</td>
+                                    <td style="font-weight: 600; color: #0f172a;">{!metric.value}</td>
+                                </tr>
+                            </apex:repeat>
+                        </tbody>
+                    </table>
+                </div>
+            </apex:outputPanel>
+
+            <!-- Notable Findings -->
+            <apex:outputPanel rendered="{!hasNotableFindings}" layout="none">
+                <div class="section">
+                    <div class="section-title warning">Notable Findings</div>
+                    <apex:repeat value="{!notableFindings}" var="finding">
+                        <div class="finding-card">
+                            <div class="finding-title">{!finding.finding}</div>
+                            <apex:outputPanel rendered="{!NOT(ISBLANK(finding.impact))}" layout="none">
+                                <div class="finding-impact">{!finding.impact}</div>
+                            </apex:outputPanel>
+                        </div>
+                    </apex:repeat>
+                </div>
+            </apex:outputPanel>
+
+            <!-- Trend Observations -->
+            <apex:outputPanel rendered="{!hasTrendObservations}" layout="none">
+                <div class="section">
+                    <div class="section-title info">Trend Observations</div>
+                    <ul class="bullet-list">
+                        <apex:repeat value="{!trendObservations}" var="trend">
+                            <li>{!trend}</li>
+                        </apex:repeat>
+                    </ul>
+                </div>
+            </apex:outputPanel>
+
+            <!-- Improvement Opportunities -->
+            <apex:outputPanel rendered="{!hasImprovementOpportunities}" layout="none">
+                <div class="section">
+                    <div class="section-title success">Improvement Opportunities</div>
+                    <ul class="bullet-list">
+                        <apex:repeat value="{!improvementOpportunities}" var="opp">
+                            <li>{!opp}</li>
+                        </apex:repeat>
+                    </ul>
+                </div>
+            </apex:outputPanel>
+
+            <!-- Recommendations -->
+            <apex:outputPanel rendered="{!hasRecommendations}" layout="none">
+                <div class="section">
+                    <div class="section-title success">Recommendations</div>
+                    <apex:repeat value="{!recommendations}" var="rec">
+                        <div class="recommendation-item {!rec.priorityClass}">
+                            <div class="recommendation-header">
+                                <span class="recommendation-text">{!rec.recommendation}</span>
+                                <span class="recommendation-priority">
+                                    <span class="badge badge-{!IF(rec.priority == 'High', 'high', IF(rec.priority == 'Low', 'low', 'medium'))}">{!rec.priority}</span>
+                                </span>
+                            </div>
+                            <apex:outputPanel rendered="{!NOT(ISBLANK(rec.rationale))}" layout="none">
+                                <div class="recommendation-rationale">{!rec.rationale}</div>
+                            </apex:outputPanel>
+                        </div>
+                    </apex:repeat>
+                </div>
+            </apex:outputPanel>
+
+        </apex:outputPanel>
+
+        <!-- ========================= -->
+        <!-- GENERIC / OTHER TEMPLATES -->
+        <!-- ========================= -->
+        <apex:outputPanel rendered="{!AND(NOT(isRiskAnalysis), NOT(isExecutiveReport), NOT(isComplianceCheck), NOT(isMetricsDashboard))}" layout="none">
+
+            <!-- Summary if available -->
+            <apex:outputPanel rendered="{!NOT(ISBLANK(summary))}" layout="none">
+                <div class="section">
+                    <div class="section-title info">Summary</div>
+                    <div class="summary-box info">
+                        <div class="summary-label">Analysis Overview</div>
+                        <div class="summary-text">{!summary}</div>
+                    </div>
+                </div>
+            </apex:outputPanel>
+
+            <!-- Generic Sections -->
+            <apex:outputPanel rendered="{!hasGenericSections}" layout="none">
+                <apex:repeat value="{!genericSections}" var="section">
+                    <div class="generic-section">
+                        <div class="generic-section-title">{!section.title}</div>
+                        <apex:outputPanel rendered="{!section.hasContent}" layout="none">
+                            <div class="generic-content">{!section.content}</div>
+                        </apex:outputPanel>
+                        <apex:outputPanel rendered="{!section.hasItems}" layout="none">
+                            <ul class="bullet-list">
+                                <apex:repeat value="{!section.items}" var="item">
+                                    <li>{!item}</li>
+                                </apex:repeat>
+                            </ul>
+                        </apex:outputPanel>
+                    </div>
+                </apex:repeat>
+            </apex:outputPanel>
+
+        </apex:outputPanel>
+
+    </body>
+</apex:page>

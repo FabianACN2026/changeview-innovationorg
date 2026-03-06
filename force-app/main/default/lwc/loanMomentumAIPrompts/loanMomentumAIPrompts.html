@@ -1,0 +1,1087 @@
+<template>
+    <div class="lm-ai-setup">
+        <!-- LOADING STATE -->
+        <template lwc:if={isLoading}>
+            <div class="lm-admin__state lm-admin__state--loading">
+                <p>Loading AI configuration...</p>
+            </div>
+        </template>
+
+        <!-- MAIN CONTENT -->
+        <template lwc:if={isReady}>
+            <div class="lm-admin__inner">
+
+                <!-- ==========================
+                     MAIN TAB NAVIGATION
+                ========================== -->
+                <div class="lm-main-tabs">
+                    <button class={configurationTabClass} onclick={handleConfigurationTab}>
+                        <lightning-icon icon-name="utility:settings" size="x-small"></lightning-icon>
+                        <span>Configuration</span>
+                    </button>
+                    <button class={usageTabClass} onclick={handleUsageTab}>
+                        <lightning-icon icon-name="utility:chart" size="x-small"></lightning-icon>
+                        <span>Usage & Tracking</span>
+                    </button>
+                </div>
+
+                <!-- ==========================
+                     CONFIGURATION TAB CONTENT
+                ========================== -->
+                <template lwc:if={isConfigurationTab}>
+
+                <!-- ==========================
+                     STEP 1: REMOTE SITE SETTINGS
+                ========================== -->
+                <article class={remoteSiteCardClass}>
+                    <div class="lm-step-card__number">1</div>
+
+                    <div class="lm-step-card__content">
+                        <h2 class="lm-step-card__title">Remote Site Settings</h2>
+                        <p class="lm-step-card__description">
+                            Configure Salesforce to allow external connections to OpenAI API
+                        </p>
+                        <template lwc:if={isRemoteSiteConfigured}>
+                            <div class="lm-step-card__status lm-step-card__status--success">
+                                <lightning-icon icon-name="utility:success" size="x-small"></lightning-icon>
+                                <span>Configured and ready</span>
+                            </div>
+                        </template>
+                        <template lwc:else>
+                            <div class="lm-step-card__status lm-step-card__status--warning">
+                                <lightning-icon icon-name="utility:warning" size="x-small"></lightning-icon>
+                                <span>Setup required</span>
+                            </div>
+                        </template>
+                    </div>
+
+                    <div class="lm-step-card__actions">
+                        <lightning-button
+                            variant="neutral"
+                            label="Check Status"
+                            onclick={handleCheckRemoteSite}
+                            icon-name="utility:refresh"
+                        ></lightning-button>
+                        <lightning-button
+                            variant="brand"
+                            label="Open Setup"
+                            onclick={handleOpenSetup}
+                            icon-name="utility:new_window"
+                        ></lightning-button>
+                        <lightning-button-icon
+                            icon-name={remoteSiteChevron}
+                            variant="border-filled"
+                            alternative-text="Toggle details"
+                            onclick={handleToggleRemoteSite}
+                            class="lm-step-card__toggle"
+                        ></lightning-button-icon>
+                    </div>
+
+                    <div class="lm-step-card__body">
+                        <!-- INFO BOX -->
+                        <div class="lm-info-box lm-info-box--blue">
+                            <lightning-icon icon-name="utility:info" size="small"></lightning-icon>
+                            <div class="lm-info-box__content">
+                                <h4>Why is this needed?</h4>
+                                <p>Salesforce requires explicit permission to connect to external APIs. Configure the Remote Site for your chosen AI provider below.</p>
+                            </div>
+                        </div>
+
+                        <!-- PROVIDER SELECTION FOR REMOTE SITE -->
+                        <section class="lm-config-section-modern">
+                            <div class="lm-config-row-modern">
+                                <div class="lm-config-label-modern">
+                                    <label>Select Provider</label>
+                                    <p class="lm-help-text">Choose which AI provider to configure</p>
+                                </div>
+                                <div class="lm-config-value-modern">
+                                    <lightning-combobox
+                                        value={remoteSiteProvider}
+                                        options={providerOptions}
+                                        onchange={handleRemoteSiteProviderChange}
+                                        placeholder="Select AI Provider"
+                                        class="lm-input-full"
+                                    ></lightning-combobox>
+                                </div>
+                            </div>
+
+                            <!-- OpenAI Configuration -->
+                            <template lwc:if={isOpenAIRemoteSite}>
+                                <div class="lm-config-row-modern">
+                                    <div class="lm-config-label-modern">
+                                        <label>Remote Site URL</label>
+                                        <p class="lm-help-text">The OpenAI API endpoint</p>
+                                    </div>
+                                    <div class="lm-config-value-modern">
+                                        <div class="lm-code-block-inline">
+                                            <code>https://api.openai.com</code>
+                                            <button type="button" class="lm-copy-btn-small" onclick={handleCopyOpenAIUrl} title="Copy to clipboard">
+                                                <lightning-icon icon-name="utility:copy" size="x-small"></lightning-icon>
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="lm-config-row-modern">
+                                    <div class="lm-config-label-modern">
+                                        <label>Setup Instructions</label>
+                                        <p class="lm-help-text">Follow these steps in Salesforce Setup</p>
+                                    </div>
+                                    <div class="lm-config-value-modern">
+                                        <ol class="lm-instruction-list">
+                                            <li>Click "Open Setup" button in card header</li>
+                                            <li>Click "New Remote Site" button</li>
+                                            <li>Enter <strong>Name:</strong> OpenAI_API</li>
+                                            <li>Enter <strong>Remote Site URL:</strong> https://api.openai.com</li>
+                                            <li>Check <strong>"Active"</strong> checkbox</li>
+                                            <li>Click "Save" and then "Check Status" button above</li>
+                                        </ol>
+                                    </div>
+                                </div>
+                            </template>
+
+                            <!-- Azure OpenAI Configuration -->
+                            <template lwc:if={isAzureRemoteSite}>
+                                <div class="lm-config-row-modern">
+                                    <div class="lm-config-label-modern">
+                                        <label>Remote Site URL</label>
+                                        <p class="lm-help-text">Your Azure OpenAI resource endpoint (replace with your actual endpoint)</p>
+                                    </div>
+                                    <div class="lm-config-value-modern">
+                                        <div class="lm-code-block-inline">
+                                            <code>https://YOUR-RESOURCE.openai.azure.com</code>
+                                            <button type="button" class="lm-copy-btn-small" onclick={handleCopyAzureUrl} title="Copy to clipboard">
+                                                <lightning-icon icon-name="utility:copy" size="x-small"></lightning-icon>
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="lm-config-row-modern">
+                                    <div class="lm-config-label-modern">
+                                        <label>Setup Instructions</label>
+                                        <p class="lm-help-text">Follow these steps in Salesforce Setup</p>
+                                    </div>
+                                    <div class="lm-config-value-modern">
+                                        <ol class="lm-instruction-list">
+                                            <li>Click "Open Setup" button in card header</li>
+                                            <li>Click "New Remote Site" button</li>
+                                            <li>Enter <strong>Name:</strong> Azure_OpenAI_API</li>
+                                            <li>Enter <strong>Remote Site URL:</strong> Your Azure endpoint (e.g., https://your-resource.openai.azure.com)</li>
+                                            <li>Check <strong>"Active"</strong> checkbox</li>
+                                            <li>Click "Save" and then "Check Status" button above</li>
+                                        </ol>
+                                    </div>
+                                </div>
+
+                                <div class="lm-info-box lm-info-box--warning">
+                                    <lightning-icon icon-name="utility:warning" size="small"></lightning-icon>
+                                    <div class="lm-info-box__content">
+                                        <h4>Important</h4>
+                                        <p>Use your actual Azure OpenAI resource endpoint URL. You can find this in the Azure Portal under your Azure OpenAI resource → Keys and Endpoint.</p>
+                                    </div>
+                                </div>
+                            </template>
+                        </section>
+                    </div>
+                </article>
+
+                <!-- ==========================
+                     STEP 2: AI PROVIDER CONNECTION
+                ========================== -->
+                <article class={connectionCardClass}>
+                    <div class="lm-step-card__number">2</div>
+
+                    <div class="lm-step-card__content">
+                        <h2 class="lm-step-card__title">AI Provider Connection</h2>
+                        <p class="lm-step-card__description">
+                            Configure your AI provider and verify the connection
+                        </p>
+                        <template lwc:if={isConnected}>
+                            <div class="lm-step-card__status lm-step-card__status--success">
+                                <lightning-icon icon-name="utility:success" size="x-small"></lightning-icon>
+                                <span>Connected to {selectedProvider}</span>
+                            </div>
+                        </template>
+                        <template lwc:else>
+                            <div class="lm-step-card__status lm-step-card__status--error">
+                                <lightning-icon icon-name="utility:close" size="x-small"></lightning-icon>
+                                <span>Not connected</span>
+                            </div>
+                        </template>
+                    </div>
+
+                    <div class="lm-step-card__actions">
+                        <lightning-button
+                            variant="neutral"
+                            label="Save Configuration"
+                            onclick={handleSaveProviderConfig}
+                            disabled={isSaveDisabled}
+                            icon-name="utility:save"
+                        ></lightning-button>
+                        <lightning-button
+                            variant="brand"
+                            label="Test Connection"
+                            onclick={handleTestConnection}
+                            disabled={isTestDisabled}
+                            icon-name="utility:link"
+                        ></lightning-button>
+                        <lightning-button-icon
+                            icon-name={connectionChevron}
+                            variant="border-filled"
+                            alternative-text="Toggle details"
+                            onclick={handleToggleConnection}
+                            class="lm-step-card__toggle"
+                        ></lightning-button-icon>
+                    </div>
+
+                    <div class="lm-step-card__body">
+                        <!-- CONNECTION TEST RESULT -->
+                        <template lwc:if={testResult}>
+                            <template lwc:if={testResult.success}>
+                                <div class="lm-alert lm-alert--success">
+                                    <lightning-icon icon-name="utility:success" size="small"></lightning-icon>
+                                    <div>
+                                        <strong>Connection Successful!</strong>
+                                        <p>{testResult.message}</p>
+                                    </div>
+                                </div>
+                            </template>
+                            <template lwc:else>
+                                <div class="lm-alert lm-alert--error" role="alert" aria-live="assertive">
+                                    <lightning-icon icon-name="utility:error" size="small"></lightning-icon>
+                                    <div>
+                                        <strong>Connection Failed</strong>
+                                        <p>{testResult.message}</p>
+                                    </div>
+                                </div>
+                            </template>
+                        </template>
+
+                        <!-- CONFIG SECTION -->
+                        <section class="lm-config-section-modern">
+                            <!-- Provider Selection -->
+                            <div class="lm-config-row-modern">
+                                <div class="lm-config-label-modern">
+                                    <label>AI Provider <span class="lm-required">*</span></label>
+                                    <p class="lm-help-text">Select the LLM provider to use for AI analysis</p>
+                                </div>
+                                <div class="lm-config-value-modern">
+                                    <lightning-combobox
+                                        value={selectedProvider}
+                                        options={providerOptions}
+                                        onchange={handleProviderChange}
+                                        placeholder="Select AI Provider"
+                                        disabled={isTesting}
+                                        class="lm-input-full"
+                                    ></lightning-combobox>
+                                </div>
+                            </div>
+
+                            <!-- API Key (shown for all providers) -->
+                            <div class="lm-config-row-modern">
+                                <div class="lm-config-label-modern">
+                                    <label>API Key <span class="lm-required">*</span></label>
+                                    <p class="lm-help-text">{apiKeyHelpText}</p>
+                                </div>
+                                <div class="lm-config-value-modern">
+                                    <lightning-input
+                                        type="password"
+                                        value={apiKey}
+                                        onchange={handleApiKeyChange}
+                                        placeholder={apiKeyPlaceholder}
+                                        disabled={isTesting}
+                                        class="lm-input-full"
+                                    ></lightning-input>
+                                </div>
+                            </div>
+
+                            <!-- Azure-specific fields -->
+                            <template lwc:if={isAzureProvider}>
+                                <div class="lm-config-row-modern">
+                                    <div class="lm-config-label-modern">
+                                        <label>Azure Endpoint URL <span class="lm-required">*</span></label>
+                                        <p class="lm-help-text">Your Azure OpenAI resource endpoint (e.g., https://your-resource.openai.azure.com)</p>
+                                    </div>
+                                    <div class="lm-config-value-modern">
+                                        <lightning-input
+                                            type="url"
+                                            value={azureEndpoint}
+                                            onchange={handleAzureEndpointChange}
+                                            placeholder="https://your-resource.openai.azure.com"
+                                            disabled={isTesting}
+                                            class="lm-input-full"
+                                        ></lightning-input>
+                                    </div>
+                                </div>
+
+                                <div class="lm-config-row-modern">
+                                    <div class="lm-config-label-modern">
+                                        <label>Deployment Name <span class="lm-required">*</span></label>
+                                        <p class="lm-help-text">The name of your Azure OpenAI model deployment (e.g., gpt-4-turbo)</p>
+                                    </div>
+                                    <div class="lm-config-value-modern">
+                                        <lightning-input
+                                            type="text"
+                                            value={azureDeploymentName}
+                                            onchange={handleAzureDeploymentChange}
+                                            placeholder="gpt-4-turbo"
+                                            disabled={isTesting}
+                                            class="lm-input-full"
+                                        ></lightning-input>
+                                    </div>
+                                </div>
+                            </template>
+
+                            <!-- Help link -->
+                            <div class="lm-config-row-modern">
+                                <div class="lm-config-label-modern">
+                                    <label>Get Your API Key</label>
+                                    <p class="lm-help-text">{providerSetupHelpText}</p>
+                                </div>
+                                <div class="lm-config-value-modern">
+                                    <a href={providerSetupUrl} target="_blank" class="lm-external-link">
+                                        <lightning-icon icon-name="utility:new_window" size="x-small"></lightning-icon>
+                                        {providerSetupLinkText}
+                                    </a>
+                                </div>
+                            </div>
+                        </section>
+                    </div>
+                </article>
+
+                <!-- ==========================
+                     STEP 3: AI PROMPT TEMPLATES
+                ========================== -->
+                <article class={templatesCardClass}>
+                    <div class="lm-step-card__number">3</div>
+
+                    <div class="lm-step-card__content">
+                        <h2 class="lm-step-card__title">AI Prompt Templates</h2>
+                        <p class="lm-step-card__description">
+                            Create and manage templates for analyzing loan comparison data
+                        </p>
+                        <template lwc:if={hasTemplates}>
+                            <div class="lm-step-card__status lm-step-card__status--success">
+                                <lightning-icon icon-name="utility:success" size="x-small"></lightning-icon>
+                                <span>{templateCount} template(s) configured</span>
+                            </div>
+                        </template>
+                        <template lwc:else>
+                            <div class="lm-step-card__status lm-step-card__status--info">
+                                <lightning-icon icon-name="utility:info" size="x-small"></lightning-icon>
+                                <span>No templates yet</span>
+                            </div>
+                        </template>
+                    </div>
+
+                    <div class="lm-step-card__actions">
+                        <lightning-button
+                            variant="brand"
+                            label="Create Template"
+                            onclick={handleCreateTemplate}
+                            icon-name="utility:add"
+                        ></lightning-button>
+                        <lightning-button-icon
+                            icon-name={templatesChevron}
+                            variant="border-filled"
+                            alternative-text="Toggle details"
+                            onclick={handleToggleTemplates}
+                            class="lm-step-card__toggle"
+                        ></lightning-button-icon>
+                    </div>
+
+                    <div class="lm-step-card__body">
+                        <!-- EMPTY STATE -->
+                        <template lwc:if={hasNoTemplates}>
+                            <div class="lm-empty-state">
+                                <lightning-icon icon-name="utility:prompt" size="large"></lightning-icon>
+                                <h3>No AI Prompt Templates Yet</h3>
+                                <p>Create your first template to start analyzing loan data with AI. Templates define how the AI will analyze your loan comparison data and what insights it should provide.</p>
+                                <lightning-button
+                                    variant="brand"
+                                    label="Create Your First Template"
+                                    onclick={handleCreateTemplate}
+                                ></lightning-button>
+                            </div>
+                        </template>
+
+                        <!-- TEMPLATES TABLE VIEW -->
+                        <template lwc:else>
+                            <div class="lm-template-table">
+                                <div class="lm-template-table__header">
+                                    <div class="lm-template-table__cell lm-template-table__cell--name">Template Name</div>
+                                    <div class="lm-template-table__cell lm-template-table__cell--type">Type</div>
+                                    <div class="lm-template-table__cell lm-template-table__cell--model">Model</div>
+                                    <div class="lm-template-table__cell lm-template-table__cell--cost">Est. Cost</div>
+                                    <div class="lm-template-table__cell lm-template-table__cell--status">Status</div>
+                                    <div class="lm-template-table__cell lm-template-table__cell--actions">Actions</div>
+                                </div>
+                                <template for:each={templates} for:item="template">
+                                    <div key={template.Id} class="lm-template-table__row">
+                                        <div class="lm-template-table__cell lm-template-table__cell--name">
+                                            <div class="lm-template-name">
+                                                <span class="lm-template-badge" data-category={template.Category__c}>
+                                                    {template.Category__c}
+                                                </span>
+                                                <strong>{template.Name}</strong>
+                                            </div>
+                                        </div>
+                                        <div class="lm-template-table__cell lm-template-table__cell--type">
+                                            {template.Template_Type__c}
+                                        </div>
+                                        <div class="lm-template-table__cell lm-template-table__cell--model">
+                                            <span class="lm-model-tag">
+                                                <lightning-icon icon-name="utility:settings" size="xx-small"></lightning-icon>
+                                                {template.Model__c}
+                                            </span>
+                                        </div>
+                                        <div class="lm-template-table__cell lm-template-table__cell--cost">
+                                            <span class="lm-cost-tag">
+                                                <lightning-icon icon-name="utility:currency" size="xx-small"></lightning-icon>
+                                                ${template.Expected_Cost_Per_Call__c}
+                                            </span>
+                                        </div>
+                                        <div class="lm-template-table__cell lm-template-table__cell--status">
+                                            <template lwc:if={template.Active__c}>
+                                                <span class="lm-badge lm-badge--success">Active</span>
+                                            </template>
+                                            <template lwc:else>
+                                                <span class="lm-badge lm-badge--muted">Inactive</span>
+                                            </template>
+                                        </div>
+                                        <div class="lm-template-table__cell lm-template-table__cell--actions">
+                                            <lightning-button-menu
+                                                alternative-text="Actions"
+                                                icon-name="utility:down"
+                                                icon-size="x-small"
+                                                variant="border-filled"
+                                                menu-alignment="right"
+                                            >
+                                                <lightning-menu-item
+                                                    value="edit"
+                                                    label="Edit"
+                                                    icon-name="utility:edit"
+                                                    data-id={template.Id}
+                                                    onclick={handleEditTemplate}
+                                                ></lightning-menu-item>
+                                                <lightning-menu-item
+                                                    value="refresh"
+                                                    label="Refresh Prompts from Pre-Built"
+                                                    icon-name="utility:refresh"
+                                                    data-id={template.Id}
+                                                    onclick={handleRefreshFromPreBuilt}
+                                                ></lightning-menu-item>
+                                                <lightning-menu-item
+                                                    value="test"
+                                                    label="Test Template"
+                                                    icon-name="utility:preview"
+                                                    data-id={template.Id}
+                                                    onclick={handleTestTemplate}
+                                                ></lightning-menu-item>
+                                                <lightning-menu-item
+                                                    value="clone"
+                                                    label="Clone"
+                                                    icon-name="utility:copy"
+                                                    data-id={template.Id}
+                                                    onclick={handleCloneTemplate}
+                                                ></lightning-menu-item>
+                                                <lightning-menu-item
+                                                    value="delete"
+                                                    label="Delete"
+                                                    icon-name="utility:delete"
+                                                    data-id={template.Id}
+                                                    onclick={handleDeleteTemplate}
+                                                ></lightning-menu-item>
+                                            </lightning-button-menu>
+                                        </div>
+                                    </div>
+                                </template>
+                            </div>
+                        </template>
+                    </div>
+                </article>
+
+                </template>
+                <!-- END CONFIGURATION TAB -->
+
+                <!-- ==========================
+                     USAGE & TRACKING TAB CONTENT
+                ========================== -->
+                <template lwc:if={isUsageTab}>
+
+                <!-- Combined Stats Overview -->
+                <article class="lm-admin-card lm-card-spacious">
+                    <header class="lm-admin-card__header">
+                        <div class="lm-admin-card__pill lm-admin-card__pill--ai"></div>
+                        <div class="lm-admin-card__header-main">
+                            <h2 class="lm-admin-card__title">Usage Overview</h2>
+                            <p class="lm-admin-card__subtitle">Combined AI usage statistics this month</p>
+                        </div>
+                        <div class="lm-admin-card__header-actions">
+                            <lightning-button-icon
+                                icon-name="utility:refresh"
+                                variant="border-filled"
+                                alternative-text="Refresh usage data"
+                                onclick={handleRefreshUsage}
+                            ></lightning-button-icon>
+                        </div>
+                    </header>
+
+                    <div class="lm-admin-card__body">
+                        <!-- Combined Stats Summary -->
+                        <div class="lm-stats-grid-aligned">
+                            <div class="lm-stat-card-aligned">
+                                <div class="lm-stat-card-aligned__icon lm-stat-card-aligned__icon--primary">
+                                    <lightning-icon icon-name="utility:apps" size="small"></lightning-icon>
+                                </div>
+                                <div class="lm-stat-card-aligned__content">
+                                    <div class="lm-stat-card-aligned__label">Total Interactions</div>
+                                    <div class="lm-stat-card-aligned__value">{combinedStats.totalInteractions}</div>
+                                    <div class="lm-stat-card-aligned__meta">Analyses + Chats</div>
+                                </div>
+                            </div>
+                            <div class="lm-stat-card-aligned">
+                                <div class="lm-stat-card-aligned__icon lm-stat-card-aligned__icon--info">
+                                    <lightning-icon icon-name="utility:database" size="small"></lightning-icon>
+                                </div>
+                                <div class="lm-stat-card-aligned__content">
+                                    <div class="lm-stat-card-aligned__label">Total Tokens</div>
+                                    <div class="lm-stat-card-aligned__value">{combinedStats.totalTokens}</div>
+                                    <div class="lm-stat-card-aligned__meta">All usage combined</div>
+                                </div>
+                            </div>
+                            <div class="lm-stat-card-aligned">
+                                <div class="lm-stat-card-aligned__icon lm-stat-card-aligned__icon--success">
+                                    <lightning-icon icon-name="utility:currency" size="small"></lightning-icon>
+                                </div>
+                                <div class="lm-stat-card-aligned__content">
+                                    <div class="lm-stat-card-aligned__label">Total Cost</div>
+                                    <div class="lm-stat-card-aligned__value">${combinedStats.totalCost}</div>
+                                    <div class="lm-stat-card-aligned__meta">This month</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Breakdown by Type -->
+                        <div class="lm-usage-breakdown">
+                            <h3 class="lm-section-title-inline">Usage Breakdown</h3>
+                            <div class="lm-usage-breakdown__grid">
+                                <!-- Analysis Usage -->
+                                <div class="lm-usage-type-card">
+                                    <div class="lm-usage-type-card__header">
+                                        <lightning-icon icon-name="utility:chart" size="small"></lightning-icon>
+                                        <span>Template Analyses</span>
+                                    </div>
+                                    <div class="lm-usage-type-card__stats">
+                                        <div class="lm-usage-type-stat">
+                                            <span class="lm-usage-type-stat__value">{usageStats.totalAnalyses}</span>
+                                            <span class="lm-usage-type-stat__label">Analyses</span>
+                                        </div>
+                                        <div class="lm-usage-type-stat">
+                                            <span class="lm-usage-type-stat__value">{usageStats.totalTokens}</span>
+                                            <span class="lm-usage-type-stat__label">Tokens</span>
+                                        </div>
+                                        <div class="lm-usage-type-stat">
+                                            <span class="lm-usage-type-stat__value">${usageStats.totalCost}</span>
+                                            <span class="lm-usage-type-stat__label">Cost</span>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Chat Usage -->
+                                <div class="lm-usage-type-card">
+                                    <div class="lm-usage-type-card__header">
+                                        <lightning-icon icon-name="utility:comments" size="small"></lightning-icon>
+                                        <span>AI Chat Sessions</span>
+                                    </div>
+                                    <div class="lm-usage-type-card__stats">
+                                        <div class="lm-usage-type-stat">
+                                            <span class="lm-usage-type-stat__value">{chatUsageStats.totalChats}</span>
+                                            <span class="lm-usage-type-stat__label">Chats</span>
+                                        </div>
+                                        <div class="lm-usage-type-stat">
+                                            <span class="lm-usage-type-stat__value">{chatUsageStats.totalTokens}</span>
+                                            <span class="lm-usage-type-stat__label">Tokens</span>
+                                        </div>
+                                        <div class="lm-usage-type-stat">
+                                            <span class="lm-usage-type-stat__value">${chatUsageStats.totalCost}</span>
+                                            <span class="lm-usage-type-stat__label">Cost</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </article>
+
+                <!-- Activity Timeline Chart -->
+                <template lwc:if={hasUsageData}>
+                    <article class="lm-admin-card lm-card-spacious">
+                        <header class="lm-admin-card__header">
+                            <div class="lm-admin-card__pill lm-admin-card__pill--ai"></div>
+                            <div class="lm-admin-card__header-main">
+                                <h2 class="lm-admin-card__title">Activity Timeline</h2>
+                                <p class="lm-admin-card__subtitle">API activity over time</p>
+                            </div>
+                        </header>
+
+                        <div class="lm-admin-card__body">
+                            <template lwc:if={hasRecentAnalyses}>
+                                <div class="lm-timeline-container">
+                                    <svg class="lm-timeline-chart" viewBox="0 0 600 120" preserveAspectRatio="xMidYMid meet">
+                                        <!-- Grid lines -->
+                                        <line x1="40" y1="20" x2="560" y2="20" stroke="#e5e7eb" stroke-width="1" stroke-dasharray="2,2"/>
+                                        <line x1="40" y1="50" x2="560" y2="50" stroke="#e5e7eb" stroke-width="1" stroke-dasharray="2,2"/>
+                                        <line x1="40" y1="80" x2="560" y2="80" stroke="#e5e7eb" stroke-width="1" stroke-dasharray="2,2"/>
+
+                                        <!-- Baseline -->
+                                        <line x1="40" y1="95" x2="560" y2="95" stroke="#9ca3af" stroke-width="2"/>
+
+                                        <!-- Y-axis labels -->
+                                        <text x="30" y="25" font-size="10" fill="#6b7280" text-anchor="end">High</text>
+                                        <text x="30" y="55" font-size="10" fill="#6b7280" text-anchor="end">Med</text>
+                                        <text x="30" y="85" font-size="10" fill="#6b7280" text-anchor="end">Low</text>
+
+                                        <!-- Activity peaks -->
+                                        <template for:each={timelinePeaks} for:item="peak">
+                                            <g key={peak.id}>
+                                                <!-- Peak line -->
+                                                <line x1={peak.x} y1="95" x2={peak.x} y2={peak.y}
+                                                      stroke={peak.color} stroke-width="3" opacity="0.8"/>
+                                                <!-- Peak dot -->
+                                                <circle cx={peak.x} cy={peak.y} r="4" fill={peak.color}>
+                                                    <title>{peak.tooltip}</title>
+                                                </circle>
+                                                <!-- Date label (every other peak) -->
+                                                <template lwc:if={peak.showLabel}>
+                                                    <text x={peak.x} y="110" font-size="9" fill="#6b7280" text-anchor="middle">{peak.label}</text>
+                                                </template>
+                                            </g>
+                                        </template>
+                                    </svg>
+                                    <div class="lm-timeline-legend">
+                                        <span class="lm-timeline-legend-item">
+                                            <span class="lm-timeline-legend-dot" style="background: #0176d3;"></span>
+                                            Recent Activity
+                                        </span>
+                                    </div>
+                                </div>
+                            </template>
+                        </div>
+                    </article>
+                </template>
+
+                <!-- Recent Analyses - Collapsible Step Card Style -->
+                <template lwc:if={hasRecentAnalyses}>
+                    <article class={recentAnalysesCardClass}>
+                        <div class="lm-step-card__number">
+                            <lightning-icon icon-name="utility:clock" size="small"></lightning-icon>
+                        </div>
+
+                        <div class="lm-step-card__content">
+                            <h2 class="lm-step-card__title">Recent Activity</h2>
+                            <p class="lm-step-card__description">
+                                Latest AI analysis runs and chat sessions
+                            </p>
+                            <div class="lm-step-card__status lm-step-card__status--info">
+                                <lightning-icon icon-name="utility:database" size="x-small"></lightning-icon>
+                                <span>{recentAnalysesCount} recent activities</span>
+                            </div>
+                        </div>
+
+                        <div class="lm-step-card__actions">
+                            <lightning-button-icon
+                                icon-name={recentAnalysesChevron}
+                                variant="border-filled"
+                                alternative-text="Toggle analyses"
+                                onclick={handleToggleRecentAnalyses}
+                                class="lm-step-card__toggle">
+                            </lightning-button-icon>
+                        </div>
+
+                        <div class="lm-step-card__body">
+                            <div class="lm-analyses-list">
+                                <template for:each={recentAnalyses} for:item="analysis">
+                                    <div key={analysis.Id} class="lm-analysis-item">
+                                        <div class="lm-analysis-item__header">
+                                            <div class="lm-analysis-item__icon" data-status={analysis.statusClass}>
+                                                <lightning-icon icon-name={analysis.statusIcon} size="x-small"></lightning-icon>
+                                            </div>
+                                            <div class="lm-analysis-item__content">
+                                                <h4 class="lm-analysis-item__title">{analysis.templateName}</h4>
+                                                <p class="lm-analysis-item__meta">
+                                                    <span class="lm-analysis-item__date">{analysis.formattedDate}</span>
+                                                    <span class="lm-analysis-item__separator">•</span>
+                                                    <span class="lm-analysis-item__tokens">{analysis.Tokens_Used__c} tokens</span>
+                                                    <span class="lm-analysis-item__separator">•</span>
+                                                    <span class="lm-analysis-item__cost">${analysis.Cost__c}</span>
+                                                </p>
+                                            </div>
+                                            <template lwc:if={analysis.isSuccess}>
+                                                <span class="lm-badge lm-badge--success-small">Completed</span>
+                                            </template>
+                                            <template lwc:else>
+                                                <span class="lm-badge lm-badge--error-small">Failed</span>
+                                            </template>
+                                        </div>
+                                    </div>
+                                </template>
+                            </div>
+                        </div>
+                    </article>
+                </template>
+
+                </template>
+                <!-- END USAGE TAB -->
+
+            </div>
+        </template>
+
+        <!-- ==========================
+             TEMPLATE EDITOR MODAL - TABBED INTERFACE
+        ========================== -->
+        <template lwc:if={isTemplateModalOpen}>
+            <section class="lm-modal" role="dialog" aria-modal="true">
+                <div class="lm-modal__backdrop" onclick={handleCloseTemplateModal}></div>
+                <div class="lm-modal__container lm-modal__container--xl">
+                    <header class="lm-modal__header">
+                        <div>
+                            <h2 class="lm-modal__title">{modalTitle}</h2>
+                            <p class="lm-modal__subtitle">Configure your AI analysis template</p>
+                        </div>
+                        <button type="button" class="lm-modal__close" onclick={handleCloseTemplateModal} aria-label="Close">
+                            <lightning-icon icon-name="utility:close" size="small"></lightning-icon>
+                        </button>
+                    </header>
+
+                    <!-- Tab Navigation -->
+                    <div class="lm-modal-tabs">
+                        <button
+                            class={basicTabClass}
+                            data-tab="basic"
+                            onclick={handleModalTabChange}
+                            aria-selected={isBasicTabActive}>
+                            <lightning-icon icon-name="utility:info" size="x-small"></lightning-icon>
+                            <span>Basic Info</span>
+                        </button>
+                        <button
+                            class={promptsTabClass}
+                            data-tab="prompts"
+                            onclick={handleModalTabChange}
+                            aria-selected={isPromptsTabActive}>
+                            <lightning-icon icon-name="utility:text_template" size="x-small"></lightning-icon>
+                            <span>Prompts</span>
+                        </button>
+                        <button
+                            class={settingsTabClass}
+                            data-tab="settings"
+                            onclick={handleModalTabChange}
+                            aria-selected={isSettingsTabActive}>
+                            <lightning-icon icon-name="utility:settings" size="x-small"></lightning-icon>
+                            <span>Settings</span>
+                        </button>
+                    </div>
+
+                    <div class="lm-modal__body lm-modal__body--form">
+                        <!-- TEMPLATE STARTER EXAMPLES -->
+                        <template lwc:if={showTemplateExamples}>
+                            <div class="lm-template-examples">
+                                <div class="lm-template-examples__header">
+                                    <h3 class="lm-template-examples__title">Start with a Template Example</h3>
+                                    <p class="lm-template-examples__subtitle">
+                                        Choose a pre-built template to get started quickly, or create your own from scratch
+                                    </p>
+                                </div>
+
+                                <div class="lm-template-examples__grid">
+                                    <!-- Risk Analysis Example -->
+                                    <div class="lm-example-card" data-example="riskAnalysis" onclick={handleUseTemplateExample}>
+                                        <div class="lm-example-card__icon lm-example-card__icon--risk">
+                                            <lightning-icon icon-name="utility:shield" size="medium"></lightning-icon>
+                                        </div>
+                                        <h4 class="lm-example-card__title">Risk Analysis Dashboard</h4>
+                                        <p class="lm-example-card__description">
+                                            Comprehensive risk assessment for loan portfolios with credit quality analysis and red flag detection
+                                        </p>
+                                        <ul class="lm-example-card__features">
+                                            <li>Overall risk scoring</li>
+                                            <li>Risk category breakdown</li>
+                                            <li>Actionable recommendations</li>
+                                        </ul>
+                                    </div>
+
+                                    <!-- Compliance Check Example -->
+                                    <div class="lm-example-card" data-example="complianceCheck" onclick={handleUseTemplateExample}>
+                                        <div class="lm-example-card__icon lm-example-card__icon--compliance">
+                                            <lightning-icon icon-name="utility:check" size="medium"></lightning-icon>
+                                        </div>
+                                        <h4 class="lm-example-card__title">Compliance & Regulatory Check</h4>
+                                        <p class="lm-example-card__description">
+                                            Review loan portfolios for regulatory compliance and policy adherence
+                                        </p>
+                                        <ul class="lm-example-card__features">
+                                            <li>Regulatory compliance status</li>
+                                            <li>Documentation gaps</li>
+                                            <li>Remediation recommendations</li>
+                                        </ul>
+                                    </div>
+
+                                    <!-- Portfolio Metrics Example -->
+                                    <div class="lm-example-card" data-example="portfolioMetrics" onclick={handleUseTemplateExample}>
+                                        <div class="lm-example-card__icon lm-example-card__icon--metrics">
+                                            <lightning-icon icon-name="utility:chart" size="medium"></lightning-icon>
+                                        </div>
+                                        <h4 class="lm-example-card__title">Portfolio Performance Metrics</h4>
+                                        <p class="lm-example-card__description">
+                                            Calculate and analyze key performance indicators for loan portfolios
+                                        </p>
+                                        <ul class="lm-example-card__features">
+                                            <li>Portfolio statistics</li>
+                                            <li>Trend analysis</li>
+                                            <li>Performance opportunities</li>
+                                        </ul>
+                                    </div>
+
+                                    <!-- Executive Report Example -->
+                                    <div class="lm-example-card" data-example="executiveReport" onclick={handleUseTemplateExample}>
+                                        <div class="lm-example-card__icon lm-example-card__icon--report">
+                                            <lightning-icon icon-name="utility:page" size="medium"></lightning-icon>
+                                        </div>
+                                        <h4 class="lm-example-card__title">Executive Summary Report</h4>
+                                        <p class="lm-example-card__description">
+                                            High-level portfolio overview for senior leadership with strategic insights
+                                        </p>
+                                        <ul class="lm-example-card__features">
+                                            <li>C-suite friendly summaries</li>
+                                            <li>Strategic recommendations</li>
+                                            <li>Key decision points</li>
+                                        </ul>
+                                    </div>
+                                </div>
+
+                                <div class="lm-template-examples__footer">
+                                    <button class="lm-btn-link" onclick={handleStartFromScratch}>
+                                        <lightning-icon icon-name="utility:edit" size="x-small"></lightning-icon>
+                                        <span>Start from scratch instead</span>
+                                    </button>
+                                </div>
+                            </div>
+                        </template>
+
+                        <!-- TAB 1: BASIC INFORMATION -->
+                        <template lwc:if={isBasicTabActive}>
+                        <div class="lm-modal-section">
+                            <h3 class="lm-modal-section__title">Basic Information</h3>
+                            <p class="lm-modal-section__description">Identify and categorize your AI prompt template</p>
+
+                            <div class="lm-admin-form-grid lm-admin-form-grid--2">
+                                <div class="lm-admin-field">
+                                    <label class="lm-admin-field__label">
+                                        Template Name <span class="lm-required">*</span>
+                                    </label>
+                                    <lightning-input
+                                        value={currentTemplate.Name}
+                                        onchange={handleTemplateFieldChange}
+                                        data-field="Name"
+                                        placeholder="e.g., Risk Analysis Dashboard"
+                                        required
+                                    ></lightning-input>
+                                    <p class="lm-admin-field__help">A descriptive name for this analysis template</p>
+                                </div>
+
+                                <div class="lm-admin-field">
+                                    <label class="lm-admin-field__label">
+                                        Category <span class="lm-required">*</span>
+                                    </label>
+                                    <lightning-combobox
+                                        value={currentTemplate.Category__c}
+                                        options={categoryOptions}
+                                        onchange={handleTemplateFieldChange}
+                                        data-field="Category__c"
+                                        placeholder="Select category"
+                                        required
+                                    ></lightning-combobox>
+                                    <p class="lm-admin-field__help">Organizational category (Risk, Compliance, Metrics, etc.)</p>
+                                </div>
+
+                                <div class="lm-admin-field">
+                                    <label class="lm-admin-field__label">
+                                        Template Type <span class="lm-required">*</span>
+                                    </label>
+                                    <lightning-combobox
+                                        value={currentTemplate.Template_Type__c}
+                                        options={templateTypeOptions}
+                                        onchange={handleTemplateFieldChange}
+                                        data-field="Template_Type__c"
+                                        placeholder="Select type"
+                                        required
+                                    ></lightning-combobox>
+                                    <p class="lm-admin-field__help">The specific type of analysis this template performs</p>
+                                </div>
+
+                                <div class="lm-admin-field">
+                                    <label class="lm-admin-field__label">
+                                        AI Model <span class="lm-required">*</span>
+                                    </label>
+                                    <lightning-combobox
+                                        value={currentTemplate.Model__c}
+                                        options={modelOptions}
+                                        onchange={handleTemplateFieldChange}
+                                        data-field="Model__c"
+                                        placeholder="Select model"
+                                        required
+                                    ></lightning-combobox>
+                                    <p class="lm-admin-field__help">Which OpenAI model to use (GPT-4 recommended for complex analysis)</p>
+                                </div>
+                            </div>
+                        </div>
+                        </template>
+
+                        <!-- TAB 2: PROMPTS -->
+                        <template lwc:if={isPromptsTabActive}>
+                        <div class="lm-modal-section">
+                            <h3 class="lm-modal-section__title">AI Prompts</h3>
+                            <p class="lm-modal-section__description">Define what the AI knows and what it should do with your data</p>
+
+                            <div class="lm-admin-form-grid">
+                                <div class="lm-admin-field lm-admin-field--full">
+                                    <label class="lm-admin-field__label">
+                                        System Prompt <span class="lm-required">*</span>
+                                    </label>
+                                    <lightning-textarea
+                                        value={currentTemplate.System_Prompt__c}
+                                        onchange={handleTemplateFieldChange}
+                                        data-field="System_Prompt__c"
+                                        rows="6"
+                                        placeholder="You are an expert credit risk analyst..."
+                                        required
+                                    ></lightning-textarea>
+                                    <p class="lm-admin-field__help">
+                                        <strong>Defines the AI's role and expertise.</strong> Example: "You are an expert credit risk analyst. Analyze loan comparison data showing Proposed vs Existing loan structures. Focus on identifying risk changes, collateral coverage, and covenant compliance."
+                                    </p>
+                                </div>
+
+                                <div class="lm-admin-field lm-admin-field--full">
+                                    <label class="lm-admin-field__label">
+                                        User Prompt <span class="lm-required">*</span>
+                                    </label>
+                                    <lightning-textarea
+                                        value={currentTemplate.User_Prompt__c}
+                                        onchange={handleTemplateFieldChange}
+                                        data-field="User_Prompt__c"
+                                        rows="8"
+                                        placeholder="Analyze the following {totalLoans} loan renewals: {loanData}"
+                                        required
+                                    ></lightning-textarea>
+                                    <p class="lm-admin-field__help">
+                                        <strong>Specific instructions for this analysis.</strong> Use these placeholders:<br/>
+                                        <code>{loanData}</code> - The loan comparison data<br/>
+                                        <code>{totalLoans}</code> - Number of loans being analyzed<br/>
+                                        <code>{productPackageId}</code> - Salesforce record ID
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                        </template>
+
+                        <!-- TAB 3: SETTINGS -->
+                        <template lwc:if={isSettingsTabActive}>
+                        <div class="lm-modal-section">
+                            <h3 class="lm-modal-section__title">AI Configuration</h3>
+                            <p class="lm-modal-section__description">Fine-tune how the AI processes and responds to your data</p>
+
+                            <div class="lm-admin-form-grid lm-admin-form-grid--2">
+                                <div class="lm-admin-field">
+                                    <label class="lm-admin-field__label">Max Tokens</label>
+                                    <lightning-input
+                                        type="number"
+                                        value={currentTemplate.Max_Tokens__c}
+                                        onchange={handleTemplateFieldChange}
+                                        data-field="Max_Tokens__c"
+                                        min="100"
+                                        max="4000"
+                                        placeholder="2000"
+                                    ></lightning-input>
+                                    <p class="lm-admin-field__help">Maximum length of AI response (higher = longer, more expensive)</p>
+                                </div>
+
+                                <div class="lm-admin-field">
+                                    <label class="lm-admin-field__label">Temperature (0.0 - 2.0)</label>
+                                    <lightning-input
+                                        type="number"
+                                        value={currentTemplate.Temperature__c}
+                                        onchange={handleTemplateFieldChange}
+                                        data-field="Temperature__c"
+                                        min="0"
+                                        max="2"
+                                        step="0.1"
+                                        placeholder="0.3"
+                                    ></lightning-input>
+                                    <p class="lm-admin-field__help">Creativity level: 0.0 = focused/deterministic, 2.0 = creative/varied</p>
+                                </div>
+
+                                <div class="lm-admin-field">
+                                    <label class="lm-admin-field__label">Response Format</label>
+                                    <lightning-combobox
+                                        value={currentTemplate.Response_Format__c}
+                                        options={responseFormatOptions}
+                                        onchange={handleTemplateFieldChange}
+                                        data-field="Response_Format__c"
+                                        placeholder="Select format"
+                                    ></lightning-combobox>
+                                    <p class="lm-admin-field__help">How AI should structure its response (JSON for dashboards, Text for reports)</p>
+                                </div>
+
+                                <div class="lm-admin-field">
+                                    <label class="lm-admin-field__label">Data Detail Level</label>
+                                    <lightning-combobox
+                                        value={currentTemplate.Data_Detail_Level__c}
+                                        options={dataDetailOptions}
+                                        onchange={handleTemplateFieldChange}
+                                        data-field="Data_Detail_Level__c"
+                                        placeholder="Select detail level"
+                                    ></lightning-combobox>
+                                    <p class="lm-admin-field__help">How much loan data to include (STRUCTURED = all fields, SUMMARY = key fields only)</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- STATUS & ACTIVATION -->
+                        <div class="lm-modal-section">
+                            <h3 class="lm-modal-section__title">Status</h3>
+                            <p class="lm-modal-section__description">Control whether this template is available for use</p>
+
+                            <div class="lm-admin-field">
+                                <lightning-input
+                                    type="checkbox"
+                                    label="Active"
+                                    checked={currentTemplate.Active__c}
+                                    onchange={handleTemplateFieldChange}
+                                    data-field="Active__c"
+                                ></lightning-input>
+                                <p class="lm-admin-field__help">Only active templates can be used to run AI analyses</p>
+                            </div>
+                        </div>
+                        </template>
+                    </div>
+
+                    <footer class="lm-modal__footer">
+                        <lightning-button
+                            variant="neutral"
+                            label="Cancel"
+                            onclick={handleCloseTemplateModal}
+                        ></lightning-button>
+                        <lightning-button
+                            variant="brand"
+                            label="Save Template"
+                            onclick={handleSaveTemplate}
+                            disabled={isSaving}
+                        ></lightning-button>
+                    </footer>
+                </div>
+            </section>
+        </template>
+
+    </div>
+</template>

@@ -1,0 +1,442 @@
+<template>
+    <section class="lm">
+        <!-- HEADER -->
+        <header class="lm__topbar">
+            <div class="lm__title">
+                <span class="lm__eyebrow">ChangeView</span>
+                <h1 class="lm__heading">Config-Driven View</h1>
+                <p class="lm__subtitle">
+                    Product Package to Loan to Level 1 and Level 2 objects, based on central configuration.
+                </p>
+                <template lwc:if={recordId}>
+                    <p class="lm__subtitle lm__subtitle--id">
+                        Current Product Package: <code>{recordId}</code>
+                    </p>
+                </template>
+            </div>
+        </header>
+
+        <!-- LOADING / ERROR -->
+        <template lwc:if={isLoading}>
+            <div class="lm__state lm__state--loading">
+                <p>Loading momentum configurationâ€¦</p>
+            </div>
+        </template>
+
+        <template lwc:if={loadError}>
+            <div class="lm__state lm__state--error" role="alert" aria-live="assertive">
+                <p><strong>Error loading momentum configuration.</strong></p>
+                <p class="lm__state-sub">
+                    {loadErrorMessage}
+                </p>
+            </div>
+        </template>
+
+        <!-- MAIN CONTENT -->
+        <template lwc:if={config}>
+            <div class="lm__grid">
+                <!-- LEFT: Hierarchy + Loan Overview -->
+                <div class="lm__col lm__col--main">
+                    <!-- Product Package card -->
+                    <article class="lm-card">
+                        <header class="lm-card__header">
+                            <div class="lm-card__pill lm-card__pill--pp"></div>
+                            <div>
+                                <h2 class="lm-card__title">Product Package Level</h2>
+                                <p class="lm-card__subtitle">
+                                    Root object of the momentum view (usually LLC_BI__Product_Package__c).
+                                </p>
+                                <template lwc:if={productPackageInstruction}>
+                                    <p class="lm-card__instruction">
+                                        {productPackageInstruction}
+                                    </p>
+                                </template>
+                            </div>
+                        </header>
+                        <div class="lm-card__body">
+                            <div class="lm-field">
+                                <span class="lm-field__label">Object API Name</span>
+                                <span class="lm-field__value">{productPackageObject}</span>
+                            </div>
+                            <div class="lm-field">
+                                <span class="lm-field__label">Fields to display</span>
+                                <span class="lm-field__value">{productPackageFields}</span>
+                            </div>
+                        </div>
+                    </article>
+
+                    <!-- Loan config card -->
+                    <article class="lm-card">
+                        <header class="lm-card__header">
+                            <div class="lm-card__pill lm-card__pill--loan"></div>
+                            <div>
+                                <h2 class="lm-card__title">Loan Level (Configuration)</h2>
+                                <p class="lm-card__subtitle">
+                                    Loans under the Product Package (usually LLC_BI__Loan__c).
+                                </p>
+                                <template lwc:if={loanInstruction}>
+                                    <p class="lm-card__instruction">
+                                        {loanInstruction}
+                                    </p>
+                                </template>
+                            </div>
+                        </header>
+                        <div class="lm-card__body lm-card__body--grid">
+                            <div class="lm-field">
+                                <span class="lm-field__label">Loan Object</span>
+                                <span class="lm-field__value">{loanObject}</span>
+                            </div>
+                            <div class="lm-field">
+                                <span class="lm-field__label">Lookup from Loan to Product Package</span>
+                                <span class="lm-field__value">{loanLookupToPP}</span>
+                            </div>
+                            <div class="lm-field lm-field--full">
+                                <span class="lm-field__label">Loan fields to display</span>
+                                <span class="lm-field__value">{loanFields}</span>
+                            </div>
+                        </div>
+                    </article>
+
+                    <!-- Loan overview (runtime data) -->
+                    <article class="lm-card">
+                        <header class="lm-card__header">
+                            <div class="lm-card__pill lm-card__pill--loan"></div>
+                            <div>
+                                <h2 class="lm-card__title">Loans for this Product Package</h2>
+                                <p class="lm-card__subtitle">
+                                    Runtime data for the current Product Package. This is the starting point for the
+                                    full momentum comparison.
+                                </p>
+                            </div>
+                        </header>
+                        <div class="lm-card__body">
+                            <template lwc:if={loansError}>
+                                <div class="lm__state lm__state--error" role="alert" aria-live="assertive">
+                                    <p><strong>Error loading loans.</strong></p>
+                                    <p class="lm__state-sub">{loansErrorMessage}</p>
+                                </div>
+                            </template>
+
+                            <template lwc:if={hasLoans}>
+                                <table class="lm-table" aria-label="Loans for Product Package">
+                                    <thead>
+                                        <tr>
+                                            <th scope="col" class="lm-table__head lm-table__head--label">
+                                                Loan Name
+                                            </th>
+                                            <th scope="col" class="lm-table__head">GFID</th>
+                                            <th scope="col" class="lm-table__head">Currency</th>
+                                            <th scope="col" class="lm-table__head">Amount</th>
+                                            <th scope="col" class="lm-table__head">Maturity Date</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <template for:each={loans} for:item="loan">
+                                            <tr key={loan.id}>
+                                                <th scope="row" class="lm-table__label">{loan.name}</th>
+                                                <td class="lm-table__cell">{loan.gfid}</td>
+                                                <td class="lm-table__cell">{loan.currency}</td>
+                                                <td class="lm-table__cell">{loan.amount}</td>
+                                                <td class="lm-table__cell">{loan.maturityDate}</td>
+                                            </tr>
+                                        </template>
+                                    </tbody>
+                                </table>
+                            </template>
+
+                            <template lwc:else>
+                                <p class="lm__empty">No loans found for this Product Package.</p>
+                            </template>
+                        </div>
+                    </article>
+
+                    <!-- Level 1 objects -->
+                    <article class="lm-card">
+                        <header class="lm-card__header">
+                            <div class="lm-card__pill lm-card__pill--level1"></div>
+                            <div>
+                                <h2 class="lm-card__title">1st-Level Objects (Per Loan)</h2>
+                                <p class="lm-card__subtitle">
+                                    Direct children of the loan (for example Borrowing Structure, LGD, Fees).
+                                </p>
+                            </div>
+                        </header>
+                        <div class="lm-card__body">
+                            <template lwc:if={hasLevel1}>
+                                <table class="lm-table" aria-label="Level 1 Objects">
+                                    <thead>
+                                        <tr>
+                                            <th scope="col" class="lm-table__head lm-table__head--label">Label</th>
+                                            <th scope="col" class="lm-table__head">Object API Name</th>
+                                            <th scope="col" class="lm-table__head">Lookup to Loan</th>
+                                            <th scope="col" class="lm-table__head">Fields</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <template for:each={level1Objects} for:item="row">
+                                            <tr key={row.id}>
+                                                <th scope="row" class="lm-table__label">
+                                                    {row.label}
+                                                    <template lwc:if={row.instructionalText}>
+                                                        <div class="lm-table__instruction">
+                                                            {row.instructionalText}
+                                                        </div>
+                                                    </template>
+                                                </th>
+                                                <td class="lm-table__cell">{row.objectApiName}</td>
+                                                <td class="lm-table__cell">{row.lookupToLoan}</td>
+                                                <td class="lm-table__cell">{row.fields}</td>
+                                            </tr>
+                                        </template>
+                                    </tbody>
+                                </table>
+                            </template>
+                            <template lwc:else>
+                                <p class="lm__empty">No 1st-level objects configured yet.</p>
+                            </template>
+                        </div>
+                    </article>
+
+                    <!-- Level 2 objects (junction + target) -->
+                    <article class="lm-card">
+                        <header class="lm-card__header">
+                            <div class="lm-card__pill lm-card__pill--level2"></div>
+                            <div>
+                                <h2 class="lm-card__title">2nd-Level Objects (Via Junction)</h2>
+                                <p class="lm-card__subtitle">
+                                    Loan to junction to target paths (for example Loan Covenant to Covenant
+                                    Management), with fields from both junction and target.
+                                </p>
+                            </div>
+                        </header>
+                        <div class="lm-card__body">
+                            <template lwc:if={hasLevel2}>
+                                <table class="lm-table" aria-label="Level 2 Objects">
+                                    <thead>
+                                        <tr>
+                                            <th scope="col" class="lm-table__head lm-table__head--label">Label</th>
+                                            <th scope="col" class="lm-table__head">Junction Object</th>
+                                            <th scope="col" class="lm-table__head">Junction on Loan</th>
+                                            <th scope="col" class="lm-table__head">Junction to Target</th>
+                                            <th scope="col" class="lm-table__head">Junction fields</th>
+                                            <th scope="col" class="lm-table__head">Target Object</th>
+                                            <th scope="col" class="lm-table__head">Target fields</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <template for:each={level2Objects} for:item="row">
+                                            <tr key={row.id}>
+                                                <th scope="row" class="lm-table__label">
+                                                    {row.label}
+                                                    <template lwc:if={row.instructionalText}>
+                                                        <div class="lm-table__instruction">
+                                                            {row.instructionalText}
+                                                        </div>
+                                                    </template>
+                                                </th>
+                                                <td class="lm-table__cell">{row.junctionObjectApiName}</td>
+                                                <td class="lm-table__cell">{row.junctionLookupToLoan}</td>
+                                                <td class="lm-table__cell">{row.junctionLookupToTarget}</td>
+                                                <td class="lm-table__cell">{row.junctionFields}</td>
+                                                <td class="lm-table__cell">{row.targetObjectApiName}</td>
+                                                <td class="lm-table__cell">{row.targetFields}</td>
+                                            </tr>
+                                        </template>
+                                    </tbody>
+                                </table>
+                            </template>
+                            <template lwc:else>
+                                <p class="lm__empty">
+                                    No 2nd-level objects configured yet. Use this for Loan to junction to target paths
+                                    such as Loan Covenant to Covenant Management.
+                                </p>
+                            </template>
+                        </div>
+                    </article>
+
+                    <!-- Level 3 objects (parent + nested children) -->
+                    <article class="lm-card">
+                        <header class="lm-card__header">
+                            <div class="lm-card__pill lm-card__pill--level3"></div>
+                            <div>
+                                <h2 class="lm-card__title">3rd-Level Objects (Parent + Nested Children)</h2>
+                                <p class="lm-card__subtitle">
+                                    Parent objects with nested children (for example Pricing Stream with Rate Components).
+                                </p>
+                            </div>
+                        </header>
+                        <div class="lm-card__body">
+                            <template lwc:if={hasLevel3}>
+                                <table class="lm-table" aria-label="Level 3 Objects">
+                                    <thead>
+                                        <tr>
+                                            <th scope="col" class="lm-table__head lm-table__head--label">Label</th>
+                                            <th scope="col" class="lm-table__head">Parent Object</th>
+                                            <th scope="col" class="lm-table__head">Parent → Loan</th>
+                                            <th scope="col" class="lm-table__head">Parent fields</th>
+                                            <th scope="col" class="lm-table__head">Nested Child Object</th>
+                                            <th scope="col" class="lm-table__head">Nested → Parent</th>
+                                            <th scope="col" class="lm-table__head">Nested fields</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <template for:each={level3Objects} for:item="row">
+                                            <tr key={row.id}>
+                                                <th scope="row" class="lm-table__label">
+                                                    {row.label}
+                                                    <template lwc:if={row.instructionalText}>
+                                                        <div class="lm-table__instruction">
+                                                            {row.instructionalText}
+                                                        </div>
+                                                    </template>
+                                                </th>
+                                                <td class="lm-table__cell">{row.parentObjectApiName}</td>
+                                                <td class="lm-table__cell">{row.parentLookupToLoan}</td>
+                                                <td class="lm-table__cell">{row.parentFields}</td>
+                                                <td class="lm-table__cell">{row.nestedChildObjectApiName}</td>
+                                                <td class="lm-table__cell">{row.nestedChildLookupToParent}</td>
+                                                <td class="lm-table__cell">{row.nestedChildFields}</td>
+                                            </tr>
+                                        </template>
+                                    </tbody>
+                                </table>
+                            </template>
+                            <template lwc:else>
+                                <p class="lm__empty">
+                                    No 3rd-level objects configured yet. Use this for parent objects with nested children
+                                    such as Pricing Stream with Rate Components.
+                                </p>
+                            </template>
+                        </div>
+                    </article>
+                </div>
+
+                <!-- RIGHT: Config JSON preview -->
+                <aside class="lm__col lm__col--side">
+                    <article class="lm-card lm-card--side">
+                        <header class="lm-card__header">
+                            <h2 class="lm-card__title">Config JSON (Preview)</h2>
+                            <p class="lm-card__subtitle">
+                                Technical view of the current configuration.
+                            </p>
+                        </header>
+                        <div class="lm-card__body lm-card__body--code">
+                            <pre><code>{rawJson}</code></pre>
+                        </div>
+                    </article>
+                </aside>
+            </div>
+        </template>
+    </section>
+
+    <!-- FIELD PICKER MODAL (structure assumed from earlier implementation) -->
+    <template lwc:if={isFieldPickerOpen}>
+        <section class="lm-modal lm-modal--picker">
+            <div class="lm-modal__backdrop" onclick={handleCloseFieldPicker}></div>
+            <div class="lm-modal__dialog">
+                <header class="lm-modal__header">
+                    <h2 class="lm-modal__title">{fieldPickerTitle}</h2>
+                    <p class="lm-modal__subtitle">
+                        Select and reorder fields. Use the search box to quickly find fields by label or API name.
+                    </p>
+                </header>
+
+                <div class="lm-modal__body lm-fieldpicker__body">
+                    <!-- LEFT: available fields + search -->
+                    <div class="lm-fieldpicker__panel">
+                        <div class="lm-fieldpicker__search">
+                            <lightning-input
+                                type="search"
+                                label="Search fields"
+                                variant="label-hidden"
+                                value={fieldPickerSearchTerm}
+                                onchange={handleFieldSearchChange}>
+                            </lightning-input>
+                        </div>
+
+                        <div class="lm-fieldpicker__list">
+                            <template for:each={filteredAvailableFields} for:item="field">
+                                <button
+                                    key={field.apiName}
+                                    class="lm-fieldpill"
+                                    type="button"
+                                    data-field={field.apiName}
+                                    onclick={handleAddFieldFromPicker}
+                                >
+                                    <span class="lm-fieldpill__label">{field.label}</span>
+                                    <span class="lm-fieldpill__api">{field.apiName}</span>
+                                </button>
+                            </template>
+
+                            <template lwc:if={filteredAvailableFieldsIsEmpty}>
+                                <p class="lm-fieldpicker__empty">No matching fields.</p>
+                            </template>
+                        </div>
+                    </div>
+
+                    <!-- RIGHT: selected fields & ordering -->
+                    <div class="lm-fieldpicker__panel lm-fieldpicker__panel--selected">
+                        <h3 class="lm-fieldpicker__panel-title">Selected fields</h3>
+                        <p class="lm-fieldpicker__panel-subtitle">
+                            Order reflects how fields will appear in ChangeView.
+                        </p>
+
+                        <template for:each={fieldPickerSelectedFields} for:item="field" for:index="index">
+                            <div key={field.apiName} class="lm-fieldpicker__row">
+                                <div class="lm-fieldpicker__row-main">
+                                    <span class="lm-fieldpicker__order">{field.order}</span>
+                                    <div class="lm-fieldpicker__labels">
+                                        <span class="lm-fieldpicker__label">{field.label}</span>
+                                        <span class="lm-fieldpicker__api">{field.apiName}</span>
+                                    </div>
+                                </div>
+                                <div class="lm-fieldpicker__row-actions">
+                                    <lightning-button-icon
+                                        icon-name="utility:chevronup"
+                                        alternative-text="Move up"
+                                        variant="border-filled"
+                                        onclick={handleFieldPickerMoveUp}
+                                        data-index={index}>
+                                    </lightning-button-icon>
+                                    <lightning-button-icon
+                                        icon-name="utility:chevrondown"
+                                        alternative-text="Move down"
+                                        variant="border-filled"
+                                        onclick={handleFieldPickerMoveDown}
+                                        data-index={index}>
+                                    </lightning-button-icon>
+                                    <lightning-button-icon
+                                        icon-name="utility:close"
+                                        alternative-text="Remove"
+                                        variant="border-filled"
+                                        onclick={handleFieldPickerRemove}
+                                        data-index={index}>
+                                    </lightning-button-icon>
+                                </div>
+                            </div>
+                        </template>
+
+                        <template lwc:if={selectedFieldsIsEmpty}>
+                            <p class="lm-fieldpicker__empty">
+                                No fields selected yet. Choose fields from the left-hand list.
+                            </p>
+                        </template>
+                    </div>
+                </div>
+
+                <footer class="lm-modal__footer">
+                    <lightning-button
+                        variant="neutral"
+                        label="Cancel"
+                        onclick={handleCloseFieldPicker}>
+                    </lightning-button>
+                    <lightning-button
+                        variant="brand"
+                        label="Apply"
+                        onclick={handleApplyFieldPicker}>
+                    </lightning-button>
+                </footer>
+            </div>
+        </section>
+    </template>
+</template>

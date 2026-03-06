@@ -1,0 +1,2203 @@
+<template>
+    <section class="lm-admin">
+        <!-- HEADER -->
+        <header class="lm-admin__topbar">
+            <div class="lm-admin__title">
+                <span class="lm-admin__eyebrow">ChangeView</span>
+                <h1 class="lm-admin__heading">Configuration Console</h1>
+                <p class="lm-admin__subtitle">
+                    Define how Product Packages, Loans, and related levels are displayed and compared.
+                </p>
+            </div>
+
+            <div class="lm-admin__actions">
+                <lightning-button
+                    variant="brand"
+                    label={saveLabel}
+                    onclick={handleSave}
+                    disabled={saveDisabled}
+                ></lightning-button>
+            </div>
+        </header>
+
+        <!-- TAB NAVIGATION -->
+        <div class="lm-admin__tabs">
+            <button
+                type="button"
+                class={configTabClass}
+                onclick={handleTabClick}
+                data-tab="config"
+            >
+                Configuration
+            </button>
+            <button
+                type="button"
+                class={aiTabClass}
+                onclick={handleTabClick}
+                data-tab="ai"
+            >
+                AI Setup
+            </button>
+        </div>
+
+        <!-- CONFIGURATION TAB CONTENT -->
+        <template lwc:if={showConfigTab}>
+            <!-- LOADING / ERROR STATES -->
+            <template lwc:if={isLoading}>
+                <div class="lm-admin__state lm-admin__state--loading">
+                    <p>Loading configuration...</p>
+                </div>
+            </template>
+
+            <template lwc:if={loadError}>
+                <div class="lm-admin__state lm-admin__state--error" role="alert" aria-live="assertive">
+                    <p><strong>Error loading configuration.</strong></p>
+                    <p class="lm-admin__state-sub">{loadErrorMessage}</p>
+                </div>
+            </template>
+
+            <!-- MAIN CONTENT -->
+            <template lwc:if={config}>
+                <div class="lm-admin__inner">
+                <!-- =========================
+                     PRODUCT PACKAGE CONFIG
+                ========================== -->
+                <article class="lm-admin-card">
+                    <header class="lm-admin-card__header">
+                        <div class="lm-admin-card__pill lm-admin-card__pill--pp"></div>
+                        <div>
+                            <h2 class="lm-admin-card__title">Product Package Level</h2>
+                            <p class="lm-admin-card__subtitle">
+                                Root object of the momentum view (typically LLC_BI__Product_Package__c).
+                            </p>
+                        </div>
+                    </header>
+
+                    <div class="lm-admin-card__body">
+                        <div class="lm-admin-form-grid lm-admin-form-grid--3">
+                            <div class="lm-admin-field">
+                                <label class="lm-admin-field__label">Object API Name</label>
+                                <lightning-input
+                                    type="text"
+                                    value={config.productPackage.objectApiName}
+                                    data-field="objectApiName"
+                                    onchange={handleProductPackageChange}
+                                ></lightning-input>
+                            </div>
+
+                            <div class="lm-admin-field lm-admin-field--full">
+                                <label class="lm-admin-field__label">Instructional Text (optional)</label>
+                                <lightning-textarea
+                                    value={config.productPackage.instructionalText}
+                                    data-field="instructionalText"
+                                    onchange={handleProductPackageChange}
+                                    placeholder="This text will appear in the ChangeView for Product Package"
+                                ></lightning-textarea>
+                            </div>
+
+                            <div class="lm-admin-field lm-admin-field--full">
+                                <div class="lm-admin-field__label-row">
+                                    <label class="lm-admin-field__label">Field configuration</label>
+                                    <span class="lm-admin-field__badge">{config.productPackage.fields}</span>
+                                </div>
+                                <div class="lm-admin-field__actions-row">
+                                    <lightning-button
+                                        variant="neutral"
+                                        label="Configure fields"
+                                        data-level="productPackage"
+                                        onclick={handleOpenFieldPicker}
+                                    ></lightning-button>
+                                    <lightning-button
+                                        variant="neutral"
+                                        label="Section visibility"
+                                        data-level="productPackage"
+                                        data-filter-type="sectionVisibility"
+                                        onclick={handleOpenConditionModal}
+                                    ></lightning-button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </article>
+
+                <!-- =========================
+                     PRODUCT PACKAGE SECTIONS
+                ========================== -->
+                <article class="lm-admin-card">
+                    <header class="lm-admin-card__header">
+                        <div class="lm-admin-card__pill lm-admin-card__pill--pp"></div>
+                        <div class="lm-admin-card__header-main">
+                            <h2 class="lm-admin-card__title">Product Package Sections</h2>
+                            <p class="lm-admin-card__subtitle">
+                                Define sections to group fields or show related records.
+                            </p>
+                        </div>
+                        <div class="lm-admin-card__header-actions">
+                            <lightning-button
+                                variant="neutral"
+                                label="Add PP Section"
+                                onclick={handleAddProductPackageSection}
+                            ></lightning-button>
+                        </div>
+                    </header>
+
+                    <div class="lm-admin-card__body lm-admin-card__body--stacked">
+                        <template lwc:if={noProductPackageSections}>
+                            <p class="lm-admin__empty">No Product Package sections configured yet.</p>
+                        </template>
+
+                        <template lwc:if={hasProductPackageSections}>
+                            <template for:each={productPackageSectionsWithFlags} for:item="ppSec" for:index="ppSecIdx">
+                                <section key={ppSec.id} class="lm-admin-subcard">
+                                    <div class="lm-admin-subcard__header">
+                                        <div class="lm-admin-subcard__title">
+                                            <span class="lm-admin-subcard__badge">#{ppSec.displayIndex}</span>
+                                            <span>{ppSec.label}</span>
+                                        </div>
+                                    </div>
+
+                                    <div class="lm-admin-form-grid lm-admin-form-grid--3">
+                                        <div class="lm-admin-field">
+                                            <label class="lm-admin-field__label">Section Label</label>
+                                            <lightning-input
+                                                type="text"
+                                                value={ppSec.label}
+                                                data-index={ppSecIdx}
+                                                data-field="label"
+                                                onchange={handleProductPackageSectionChange}
+                                            ></lightning-input>
+                                        </div>
+
+                                        <div class="lm-admin-field">
+                                            <label class="lm-admin-field__label">Section Type</label>
+                                            <lightning-combobox
+                                                value={ppSec.sectionType}
+                                                options={productPackageSectionTypeOptions}
+                                                data-index={ppSecIdx}
+                                                data-field="sectionType"
+                                                onchange={handleProductPackageSectionChange}
+                                            ></lightning-combobox>
+                                        </div>
+
+                                        <template lwc:if={ppSec.isRelatedType}>
+                                            <div class="lm-admin-field">
+                                                <label class="lm-admin-field__label">Child Object API Name</label>
+                                                <lightning-input
+                                                    type="text"
+                                                    value={ppSec.childObjectApiName}
+                                                    data-index={ppSecIdx}
+                                                    data-field="childObjectApiName"
+                                                    onchange={handleProductPackageSectionChange}
+                                                ></lightning-input>
+                                            </div>
+                                            <div class="lm-admin-field">
+                                                <label class="lm-admin-field__label">Lookup to Product Package</label>
+                                                <lightning-input
+                                                    type="text"
+                                                    value={ppSec.lookupToProductPackage}
+                                                    data-index={ppSecIdx}
+                                                    data-field="lookupToProductPackage"
+                                                    onchange={handleProductPackageSectionChange}
+                                                ></lightning-input>
+                                            </div>
+                                            <div class="lm-admin-field lm-admin-field--full">
+                                                <label class="lm-admin-field__label">Deduplicate By Field (optional)</label>
+                                                <lightning-input
+                                                    type="text"
+                                                    value={ppSec.deduplicateByField}
+                                                    data-index={ppSecIdx}
+                                                    data-field="deduplicateByField"
+                                                    onchange={handleProductPackageSectionChange}
+                                                    placeholder="e.g., LLC_BI__Account__c or LLC_BI__Account__r.Id"
+                                                ></lightning-input>
+                                                <p class="slds-text-color_weak slds-text-body_small slds-m-top_xx-small">
+                                                    Only the first record with each unique value will be shown.
+                                                </p>
+                                            </div>
+                                        </template>
+
+                                        <div class="lm-admin-field lm-admin-field--full">
+                                            <label class="lm-admin-field__label">Instructional Text (optional)</label>
+                                            <lightning-textarea
+                                                value={ppSec.instructionalText}
+                                                data-index={ppSecIdx}
+                                                data-field="instructionalText"
+                                                onchange={handleProductPackageSectionChange}
+                                                placeholder="Help text shown in the ChangeView for this section"
+                                            ></lightning-textarea>
+                                        </div>
+
+                                        <div class="lm-admin-field lm-admin-field--full">
+                                            <div class="lm-admin-field__actions-row">
+                                                <lightning-button
+                                                    variant="neutral"
+                                                    label="Configure fields"
+                                                    data-level="productPackageSection"
+                                                    data-index={ppSecIdx}
+                                                    onclick={handleOpenFieldPicker}
+                                                ></lightning-button>
+                                                <lightning-button
+                                                    variant="neutral"
+                                                    label="Section visibility"
+                                                    data-level="productPackageSection"
+                                                    data-index={ppSecIdx}
+                                                    data-filter-type="sectionVisibility"
+                                                    onclick={handleOpenConditionModal}
+                                                ></lightning-button>
+                                                <template lwc:if={ppSec.isRelatedType}>
+                                                    <lightning-button
+                                                        variant="neutral"
+                                                        label="Record filter"
+                                                        data-level="productPackageSection"
+                                                        data-index={ppSecIdx}
+                                                        data-filter-type="recordFilter"
+                                                        onclick={handleOpenConditionModal}
+                                                    ></lightning-button>
+                                                </template>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div class="lm-admin-subcard__footer">
+                                        <span class="lm-admin-subcard__footer-label">Section order</span>
+                                        <div class="lm-admin-subcard__footer-actions">
+                                            <lightning-button-icon
+                                                icon-name="utility:arrowup"
+                                                alternative-text="Move up"
+                                                onclick={handleMoveProductPackageSectionUp}
+                                                data-index={ppSecIdx}
+                                            ></lightning-button-icon>
+                                            <lightning-button-icon
+                                                icon-name="utility:arrowdown"
+                                                alternative-text="Move down"
+                                                onclick={handleMoveProductPackageSectionDown}
+                                                data-index={ppSecIdx}
+                                            ></lightning-button-icon>
+                                            <lightning-button-icon
+                                                icon-name="utility:delete"
+                                                alternative-text="Delete"
+                                                onclick={handleRemoveProductPackageSection}
+                                                data-index={ppSecIdx}
+                                                class="lm-admin-subcard__delete"
+                                            ></lightning-button-icon>
+                                        </div>
+                                    </div>
+                                </section>
+                            </template>
+                        </template>
+                    </div>
+                </article>
+
+                <!-- =========================
+                     LOAN CONFIG
+                ========================== -->
+                <article class="lm-admin-card">
+                    <header class="lm-admin-card__header">
+                        <div class="lm-admin-card__pill lm-admin-card__pill--loan"></div>
+                        <div>
+                            <h2 class="lm-admin-card__title">Loan Level</h2>
+                            <p class="lm-admin-card__subtitle">
+                                Defines which loan object, fields and rules are used for the comparison.
+                            </p>
+                        </div>
+                    </header>
+
+                    <div class="lm-admin-card__body">
+                        <div class="lm-admin-form-grid lm-admin-form-grid--3">
+                            <div class="lm-admin-field">
+                                <label class="lm-admin-field__label">Loan Object API Name</label>
+                                <lightning-input
+                                    type="text"
+                                    value={config.loan.objectApiName}
+                                    data-field="objectApiName"
+                                    onchange={handleLoanChange}
+                                ></lightning-input>
+                            </div>
+                            <div class="lm-admin-field">
+                                <label class="lm-admin-field__label">Lookup to Product Package</label>
+                                <lightning-input
+                                    type="text"
+                                    value={config.loan.lookupToProductPackage}
+                                    data-field="lookupToProductPackage"
+                                    onchange={handleLoanChange}
+                                ></lightning-input>
+                            </div>
+
+                            <div class="lm-admin-field lm-admin-field--full">
+                                <label class="lm-admin-field__label">Instructional Text (optional)</label>
+                                <lightning-textarea
+                                    value={config.loan.instructionalText}
+                                    data-field="instructionalText"
+                                    onchange={handleLoanChange}
+                                    placeholder="This text will appear in the ChangeView for Loan Details"
+                                ></lightning-textarea>
+                            </div>
+
+                            <div class="lm-admin-field lm-admin-field--full">
+                                <div class="lm-admin-field__actions-row">
+                                    <lightning-button
+                                        variant="neutral"
+                                        label="Configure fields"
+                                        data-level="loan"
+                                        onclick={handleOpenFieldPicker}
+                                    ></lightning-button>
+                                    <lightning-button
+                                        variant="neutral"
+                                        label="Section visibility"
+                                        data-level="loan"
+                                        data-filter-type="sectionVisibility"
+                                        onclick={handleOpenConditionModal}
+                                    ></lightning-button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </article>
+
+                <!-- =========================
+                     LOAN SECTIONS
+                ========================== -->
+                <article class="lm-admin-card">
+                    <header class="lm-admin-card__header">
+                        <div class="lm-admin-card__pill lm-admin-card__pill--loan"></div>
+                        <div class="lm-admin-card__header-main">
+                            <h2 class="lm-admin-card__title">Loan Sections</h2>
+                            <p class="lm-admin-card__subtitle">Group loan fields for comparison.</p>
+                        </div>
+                        <div class="lm-admin-card__header-actions">
+                            <lightning-button
+                                variant="neutral"
+                                label="Add Loan Section"
+                                onclick={handleAddLoanSection}
+                            ></lightning-button>
+                        </div>
+                    </header>
+
+                    <div class="lm-admin-card__body lm-admin-card__body--stacked">
+                        <template lwc:if={noLoanSections}>
+                            <p class="lm-admin__empty">No Loan sections configured yet.</p>
+                        </template>
+
+                        <template lwc:if={hasLoanSections}>
+                            <template for:each={config.loanSections} for:item="loanSec" for:index="loanSecIdx">
+                                <section key={loanSec.id} class="lm-admin-subcard">
+                                    <div class="lm-admin-subcard__header">
+                                        <div class="lm-admin-subcard__title">
+                                            <span class="lm-admin-subcard__badge">#{loanSec.displayIndex}</span>
+                                            <span>{loanSec.label}</span>
+                                        </div>
+                                    </div>
+
+                                    <div class="lm-admin-form-grid lm-admin-form-grid--3">
+                                        <div class="lm-admin-field">
+                                            <label class="lm-admin-field__label">Section Label</label>
+                                            <lightning-input
+                                                type="text"
+                                                value={loanSec.label}
+                                                data-index={loanSecIdx}
+                                                data-field="label"
+                                                onchange={handleLoanSectionChange}
+                                            ></lightning-input>
+                                        </div>
+
+                                        <div class="lm-admin-field lm-admin-field--full">
+                                            <label class="lm-admin-field__label">Instructional Text (optional)</label>
+                                            <lightning-textarea
+                                                value={loanSec.instructionalText}
+                                                data-index={loanSecIdx}
+                                                data-field="instructionalText"
+                                                onchange={handleLoanSectionChange}
+                                                placeholder="Help text shown in the ChangeView for this section"
+                                            ></lightning-textarea>
+                                        </div>
+
+                                        <div class="lm-admin-field lm-admin-field--full">
+                                            <div class="lm-admin-field__actions-row">
+                                                <lightning-button
+                                                    variant="neutral"
+                                                    label="Configure fields"
+                                                    data-level="loanSection"
+                                                    data-index={loanSecIdx}
+                                                    onclick={handleOpenFieldPicker}
+                                                ></lightning-button>
+                                                <lightning-button
+                                                    variant="neutral"
+                                                    label="Section visibility"
+                                                    data-level="loanSection"
+                                                    data-index={loanSecIdx}
+                                                    data-filter-type="sectionVisibility"
+                                                    onclick={handleOpenConditionModal}
+                                                ></lightning-button>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div class="lm-admin-subcard__footer">
+                                        <span class="lm-admin-subcard__footer-label">Section order</span>
+                                        <div class="lm-admin-subcard__footer-actions">
+                                            <lightning-button-icon
+                                                icon-name="utility:arrowup"
+                                                alternative-text="Move up"
+                                                onclick={handleMoveLoanSectionUp}
+                                                data-index={loanSecIdx}
+                                            ></lightning-button-icon>
+                                            <lightning-button-icon
+                                                icon-name="utility:arrowdown"
+                                                alternative-text="Move down"
+                                                onclick={handleMoveLoanSectionDown}
+                                                data-index={loanSecIdx}
+                                            ></lightning-button-icon>
+                                            <lightning-button-icon
+                                                icon-name="utility:delete"
+                                                alternative-text="Delete"
+                                                onclick={handleRemoveLoanSection}
+                                                data-index={loanSecIdx}
+                                                class="lm-admin-subcard__delete"
+                                            ></lightning-button-icon>
+                                        </div>
+                                    </div>
+                                </section>
+                            </template>
+                        </template>
+                    </div>
+                </article>
+
+                <!-- =========================
+                     LEVEL 1 SECTIONS
+                ========================== -->
+                <article class="lm-admin-card">
+                    <header class="lm-admin-card__header">
+                        <div class="lm-admin-card__pill lm-admin-card__pill--level1"></div>
+                        <div class="lm-admin-card__header-main">
+                            <h2 class="lm-admin-card__title">Level 1 Sections</h2>
+                            <p class="lm-admin-card__subtitle">Direct child records of the Loan.</p>
+                        </div>
+                        <div class="lm-admin-card__header-actions">
+                            <lightning-button
+                                variant="neutral"
+                                label="Add Level 1"
+                                data-level="level1"
+                                onclick={handleAddLevelRow}
+                            ></lightning-button>
+                        </div>
+                    </header>
+
+                    <div class="lm-admin-card__body lm-admin-card__body--stacked">
+                        <template lwc:if={noLevel1}>
+                            <p class="lm-admin__empty">No Level 1 sections configured yet.</p>
+                        </template>
+
+                        <template lwc:if={hasLevel1}>
+                            <template for:each={config.level1} for:item="row" for:index="idx">
+                                <section key={row.id} class="lm-admin-subcard">
+                                    <div class="lm-admin-subcard__header">
+                                        <div class="lm-admin-subcard__title">
+                                            <span class="lm-admin-subcard__badge">#{row.displayIndex}</span>
+                                            <span>{row.label}</span>
+                                        </div>
+                                    </div>
+
+                                    <div class="lm-admin-form-grid lm-admin-form-grid--3">
+                                        <div class="lm-admin-field">
+                                            <label class="lm-admin-field__label">Section Label</label>
+                                            <lightning-input
+                                                type="text"
+                                                value={row.label}
+                                                data-level="level1"
+                                                data-index={idx}
+                                                data-field="label"
+                                                onchange={handleLevelChange}
+                                            ></lightning-input>
+                                        </div>
+                                        <div class="lm-admin-field">
+                                            <label class="lm-admin-field__label">Child Object API Name</label>
+                                            <lightning-input
+                                                type="text"
+                                                value={row.objectApiName}
+                                                data-level="level1"
+                                                data-index={idx}
+                                                data-field="objectApiName"
+                                                onchange={handleLevelChange}
+                                            ></lightning-input>
+                                        </div>
+                                        <div class="lm-admin-field">
+                                            <label class="lm-admin-field__label">Lookup to Loan</label>
+                                            <lightning-input
+                                                type="text"
+                                                value={row.lookupToLoan}
+                                                data-level="level1"
+                                                data-index={idx}
+                                                data-field="lookupToLoan"
+                                                onchange={handleLevelChange}
+                                            ></lightning-input>
+                                        </div>
+                                        <div class="lm-admin-field">
+                                            <label class="lm-admin-field__label">Comparison Key Field</label>
+                                            <lightning-input
+                                                type="text"
+                                                value={row.comparisonKeyField}
+                                                data-level="level1"
+                                                data-index={idx}
+                                                data-field="comparisonKeyField"
+                                                onchange={handleLevelChange}
+                                            ></lightning-input>
+                                        </div>
+
+                                        <div class="lm-admin-field lm-admin-field--full">
+                                            <label class="lm-admin-field__label">Instructional Text (optional)</label>
+                                            <lightning-textarea
+                                                value={row.instructionalText}
+                                                data-level="level1"
+                                                data-index={idx}
+                                                data-field="instructionalText"
+                                                onchange={handleLevelChange}
+                                                placeholder="Help text shown in the ChangeView for this section"
+                                            ></lightning-textarea>
+                                        </div>
+
+                                        <div class="lm-admin-field lm-admin-field--full">
+                                            <div class="lm-admin-field__actions-row">
+                                                <lightning-button
+                                                    variant="neutral"
+                                                    label="Configure fields"
+                                                    data-level="level1"
+                                                    data-index={idx}
+                                                    onclick={handleOpenFieldPicker}
+                                                ></lightning-button>
+                                                <lightning-button
+                                                    variant="neutral"
+                                                    label="Section visibility"
+                                                    data-level="level1"
+                                                    data-index={idx}
+                                                    data-filter-type="sectionVisibility"
+                                                    onclick={handleOpenConditionModal}
+                                                ></lightning-button>
+                                                <lightning-button
+                                                    variant="neutral"
+                                                    label="Record filter"
+                                                    data-level="level1"
+                                                    data-index={idx}
+                                                    data-filter-type="recordFilter"
+                                                    onclick={handleOpenConditionModal}
+                                                ></lightning-button>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div class="lm-admin-subcard__footer">
+                                        <span class="lm-admin-subcard__footer-label">Section order</span>
+                                        <div class="lm-admin-subcard__footer-actions">
+                                            <lightning-button-icon
+                                                icon-name="utility:arrowup"
+                                                alternative-text="Move up"
+                                                data-level="level1"
+                                                data-index={idx}
+                                                onclick={handleMoveLevelRowUp}
+                                            ></lightning-button-icon>
+                                            <lightning-button-icon
+                                                icon-name="utility:arrowdown"
+                                                alternative-text="Move down"
+                                                data-level="level1"
+                                                data-index={idx}
+                                                onclick={handleMoveLevelRowDown}
+                                            ></lightning-button-icon>
+                                            <lightning-button-icon
+                                                icon-name="utility:delete"
+                                                alternative-text="Delete"
+                                                data-level="level1"
+                                                data-index={idx}
+                                                onclick={handleRemoveLevelRow}
+                                                class="lm-admin-subcard__delete"
+                                            ></lightning-button-icon>
+                                        </div>
+                                    </div>
+                                </section>
+                            </template>
+                        </template>
+                    </div>
+                </article>
+
+                <!-- =========================
+                     LEVEL 2 SECTIONS
+                ========================== -->
+                <article class="lm-admin-card">
+                    <header class="lm-admin-card__header">
+                        <div class="lm-admin-card__pill lm-admin-card__pill--level2"></div>
+                        <div class="lm-admin-card__header-main">
+                            <h2 class="lm-admin-card__title">Level 2 Sections</h2>
+                            <p class="lm-admin-card__subtitle">Junction + Target object pattern.</p>
+                        </div>
+                        <div class="lm-admin-card__header-actions">
+                            <lightning-button
+                                variant="neutral"
+                                label="Add Level 2"
+                                data-level="level2"
+                                onclick={handleAddLevelRow}
+                            ></lightning-button>
+                        </div>
+                    </header>
+
+                    <div class="lm-admin-card__body lm-admin-card__body--stacked">
+                        <template lwc:if={noLevel2}>
+                            <p class="lm-admin__empty">No Level 2 sections configured yet.</p>
+                        </template>
+
+                        <template lwc:if={hasLevel2}>
+                            <template for:each={config.level2} for:item="row" for:index="idx">
+                                <section key={row.id} class="lm-admin-subcard">
+                                    <div class="lm-admin-subcard__header">
+                                        <div class="lm-admin-subcard__title">
+                                            <span class="lm-admin-subcard__badge">#{row.displayIndex}</span>
+                                            <span>{row.label}</span>
+                                        </div>
+                                    </div>
+
+                                    <div class="lm-admin-form-grid lm-admin-form-grid--3">
+                                        <div class="lm-admin-field">
+                                            <label class="lm-admin-field__label">Section Label</label>
+                                            <lightning-input
+                                                type="text"
+                                                value={row.label}
+                                                data-level="level2"
+                                                data-index={idx}
+                                                data-field="label"
+                                                onchange={handleLevelChange}
+                                            ></lightning-input>
+                                        </div>
+                                        <div class="lm-admin-field">
+                                            <label class="lm-admin-field__label">Junction Object</label>
+                                            <lightning-input
+                                                type="text"
+                                                value={row.junctionObjectApiName}
+                                                data-level="level2"
+                                                data-index={idx}
+                                                data-field="junctionObjectApiName"
+                                                onchange={handleLevelChange}
+                                            ></lightning-input>
+                                        </div>
+                                        <div class="lm-admin-field">
+                                            <label class="lm-admin-field__label">Junction → Loan Lookup</label>
+                                            <lightning-input
+                                                type="text"
+                                                value={row.junctionLookupToLoan}
+                                                data-level="level2"
+                                                data-index={idx}
+                                                data-field="junctionLookupToLoan"
+                                                onchange={handleLevelChange}
+                                            ></lightning-input>
+                                        </div>
+                                        <div class="lm-admin-field">
+                                            <label class="lm-admin-field__label">Junction → Target Lookup</label>
+                                            <lightning-input
+                                                type="text"
+                                                value={row.junctionLookupToTarget}
+                                                data-level="level2"
+                                                data-index={idx}
+                                                data-field="junctionLookupToTarget"
+                                                onchange={handleLevelChange}
+                                            ></lightning-input>
+                                        </div>
+                                        <div class="lm-admin-field">
+                                            <label class="lm-admin-field__label">Target Object</label>
+                                            <lightning-input
+                                                type="text"
+                                                value={row.targetObjectApiName}
+                                                data-level="level2"
+                                                data-index={idx}
+                                                data-field="targetObjectApiName"
+                                                onchange={handleLevelChange}
+                                            ></lightning-input>
+                                        </div>
+                                        <div class="lm-admin-field">
+                                            <label class="lm-admin-field__label">Comparison Key (on Target)</label>
+                                            <lightning-input
+                                                type="text"
+                                                value={row.comparisonKeyField}
+                                                data-level="level2"
+                                                data-index={idx}
+                                                data-field="comparisonKeyField"
+                                                onchange={handleLevelChange}
+                                            ></lightning-input>
+                                        </div>
+
+                                        <div class="lm-admin-field lm-admin-field--full">
+                                            <label class="lm-admin-field__label">Instructional Text (optional)</label>
+                                            <lightning-textarea
+                                                value={row.instructionalText}
+                                                data-level="level2"
+                                                data-index={idx}
+                                                data-field="instructionalText"
+                                                onchange={handleLevelChange}
+                                                placeholder="Help text shown in the ChangeView for this section"
+                                            ></lightning-textarea>
+                                        </div>
+
+                                        <div class="lm-admin-field">
+                                            <lightning-input
+                                                type="checkbox"
+                                                label="Enable Baseline Capture"
+                                                checked={row.enableBaselineCapture}
+                                                data-level="level2"
+                                                data-index={idx}
+                                                data-field="enableBaselineCapture"
+                                                onchange={handleCheckboxChange}
+                                            ></lightning-input>
+                                            <p class="lm-admin-field__help">When enabled, captures field values at renewal creation to detect changes on shared target records.</p>
+                                        </div>
+
+                                        <div class="lm-admin-field lm-admin-field--full">
+                                            <div class="lm-admin-field__actions-row">
+                                                <lightning-button
+                                                    variant="neutral"
+                                                    label="Junction fields"
+                                                    data-level="level2"
+                                                    data-index={idx}
+                                                    data-side="junction"
+                                                    onclick={handleOpenFieldPicker}
+                                                ></lightning-button>
+                                                <lightning-button
+                                                    variant="neutral"
+                                                    label="Target fields"
+                                                    data-level="level2"
+                                                    data-index={idx}
+                                                    data-side="target"
+                                                    onclick={handleOpenFieldPicker}
+                                                ></lightning-button>
+                                                <lightning-button
+                                                    variant="neutral"
+                                                    label="Section visibility"
+                                                    data-level="level2"
+                                                    data-index={idx}
+                                                    data-filter-type="sectionVisibility"
+                                                    onclick={handleOpenConditionModal}
+                                                ></lightning-button>
+                                                <lightning-button
+                                                    variant="neutral"
+                                                    label="Record filter"
+                                                    data-level="level2"
+                                                    data-index={idx}
+                                                    data-filter-type="recordFilter"
+                                                    onclick={handleOpenConditionModal}
+                                                ></lightning-button>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div class="lm-admin-subcard__footer">
+                                        <span class="lm-admin-subcard__footer-label">Section order</span>
+                                        <div class="lm-admin-subcard__footer-actions">
+                                            <lightning-button-icon
+                                                icon-name="utility:arrowup"
+                                                alternative-text="Move up"
+                                                data-level="level2"
+                                                data-index={idx}
+                                                onclick={handleMoveLevelRowUp}
+                                            ></lightning-button-icon>
+                                            <lightning-button-icon
+                                                icon-name="utility:arrowdown"
+                                                alternative-text="Move down"
+                                                data-level="level2"
+                                                data-index={idx}
+                                                onclick={handleMoveLevelRowDown}
+                                            ></lightning-button-icon>
+                                            <lightning-button-icon
+                                                icon-name="utility:delete"
+                                                alternative-text="Delete"
+                                                data-level="level2"
+                                                data-index={idx}
+                                                onclick={handleRemoveLevelRow}
+                                                class="lm-admin-subcard__delete"
+                                            ></lightning-button-icon>
+                                        </div>
+                                    </div>
+                                </section>
+                            </template>
+                        </template>
+                    </div>
+                </article>
+
+                <!-- =========================
+                     LEVEL 3 SECTIONS
+                ========================== -->
+                <article class="lm-admin-card">
+                    <header class="lm-admin-card__header">
+                        <div class="lm-admin-card__pill lm-admin-card__pill--level3"></div>
+                        <div class="lm-admin-card__header-main">
+                            <h2 class="lm-admin-card__title">Level 3 Sections</h2>
+                            <p class="lm-admin-card__subtitle">Parent + Nested Children pattern.</p>
+                        </div>
+                        <div class="lm-admin-card__header-actions">
+                            <lightning-button
+                                variant="neutral"
+                                label="Add Level 3"
+                                data-level="level3"
+                                onclick={handleAddLevelRow}
+                            ></lightning-button>
+                        </div>
+                    </header>
+
+                    <div class="lm-admin-card__body lm-admin-card__body--stacked">
+                        <template lwc:if={noLevel3}>
+                            <p class="lm-admin__empty">No Level 3 sections configured yet.</p>
+                        </template>
+
+                        <template lwc:if={hasLevel3}>
+                            <template for:each={config.level3} for:item="row" for:index="idx">
+                                <section key={row.id} class="lm-admin-subcard">
+                                    <div class="lm-admin-subcard__header">
+                                        <div class="lm-admin-subcard__title">
+                                            <span class="lm-admin-subcard__badge">#{row.displayIndex}</span>
+                                            <span>{row.label}</span>
+                                        </div>
+                                    </div>
+
+                                    <div class="lm-admin-form-grid lm-admin-form-grid--3">
+                                        <div class="lm-admin-field">
+                                            <label class="lm-admin-field__label">Section Label</label>
+                                            <lightning-input
+                                                type="text"
+                                                value={row.label}
+                                                data-level="level3"
+                                                data-index={idx}
+                                                data-field="label"
+                                                onchange={handleLevelChange}
+                                            ></lightning-input>
+                                        </div>
+                                        <div class="lm-admin-field">
+                                            <label class="lm-admin-field__label">Parent Object</label>
+                                            <lightning-input
+                                                type="text"
+                                                value={row.parentObjectApiName}
+                                                data-level="level3"
+                                                data-index={idx}
+                                                data-field="parentObjectApiName"
+                                                onchange={handleLevelChange}
+                                            ></lightning-input>
+                                        </div>
+                                        <div class="lm-admin-field">
+                                            <label class="lm-admin-field__label">Parent → Loan Lookup</label>
+                                            <lightning-input
+                                                type="text"
+                                                value={row.parentLookupToLoan}
+                                                data-level="level3"
+                                                data-index={idx}
+                                                data-field="parentLookupToLoan"
+                                                onchange={handleLevelChange}
+                                            ></lightning-input>
+                                        </div>
+                                        <div class="lm-admin-field">
+                                            <label class="lm-admin-field__label">Nested Child Object</label>
+                                            <lightning-input
+                                                type="text"
+                                                value={row.nestedChildObjectApiName}
+                                                data-level="level3"
+                                                data-index={idx}
+                                                data-field="nestedChildObjectApiName"
+                                                onchange={handleLevelChange}
+                                            ></lightning-input>
+                                        </div>
+                                        <div class="lm-admin-field">
+                                            <label class="lm-admin-field__label">Nested → Parent Lookup</label>
+                                            <lightning-input
+                                                type="text"
+                                                value={row.nestedChildLookupToParent}
+                                                data-level="level3"
+                                                data-index={idx}
+                                                data-field="nestedChildLookupToParent"
+                                                onchange={handleLevelChange}
+                                            ></lightning-input>
+                                        </div>
+                                        <div class="lm-admin-field">
+                                            <label class="lm-admin-field__label">Nested Children Label</label>
+                                            <lightning-input
+                                                type="text"
+                                                value={row.nestedChildrenLabel}
+                                                data-level="level3"
+                                                data-index={idx}
+                                                data-field="nestedChildrenLabel"
+                                                onchange={handleLevelChange}
+                                            ></lightning-input>
+                                        </div>
+
+                                        <div class="lm-admin-field lm-admin-field--full">
+                                            <label class="lm-admin-field__label">Instructional Text (optional)</label>
+                                            <lightning-textarea
+                                                value={row.instructionalText}
+                                                data-level="level3"
+                                                data-index={idx}
+                                                data-field="instructionalText"
+                                                onchange={handleLevelChange}
+                                                placeholder="Help text shown in the ChangeView for this section"
+                                            ></lightning-textarea>
+                                        </div>
+
+                                        <div class="lm-admin-field lm-admin-field--full">
+                                            <div class="lm-admin-field__actions-row">
+                                                <lightning-button
+                                                    variant="neutral"
+                                                    label="Parent fields"
+                                                    data-level="level3"
+                                                    data-index={idx}
+                                                    data-side="parent"
+                                                    onclick={handleOpenFieldPicker}
+                                                ></lightning-button>
+                                                <lightning-button
+                                                    variant="neutral"
+                                                    label="Nested fields"
+                                                    data-level="level3"
+                                                    data-index={idx}
+                                                    data-side="nested"
+                                                    onclick={handleOpenFieldPicker}
+                                                ></lightning-button>
+                                                <lightning-button
+                                                    variant="neutral"
+                                                    label="Section visibility"
+                                                    data-level="level3"
+                                                    data-index={idx}
+                                                    data-filter-type="sectionVisibility"
+                                                    onclick={handleOpenConditionModal}
+                                                ></lightning-button>
+                                                <lightning-button
+                                                    variant="neutral"
+                                                    label="Record filter"
+                                                    data-level="level3"
+                                                    data-index={idx}
+                                                    data-filter-type="recordFilter"
+                                                    onclick={handleOpenConditionModal}
+                                                ></lightning-button>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div class="lm-admin-subcard__footer">
+                                        <span class="lm-admin-subcard__footer-label">Section order</span>
+                                        <div class="lm-admin-subcard__footer-actions">
+                                            <lightning-button-icon
+                                                icon-name="utility:arrowup"
+                                                alternative-text="Move up"
+                                                data-level="level3"
+                                                data-index={idx}
+                                                onclick={handleMoveLevelRowUp}
+                                            ></lightning-button-icon>
+                                            <lightning-button-icon
+                                                icon-name="utility:arrowdown"
+                                                alternative-text="Move down"
+                                                data-level="level3"
+                                                data-index={idx}
+                                                onclick={handleMoveLevelRowDown}
+                                            ></lightning-button-icon>
+                                            <lightning-button-icon
+                                                icon-name="utility:delete"
+                                                alternative-text="Delete"
+                                                data-level="level3"
+                                                data-index={idx}
+                                                onclick={handleRemoveLevelRow}
+                                                class="lm-admin-subcard__delete"
+                                            ></lightning-button-icon>
+                                        </div>
+                                    </div>
+                                </section>
+                            </template>
+                        </template>
+                    </div>
+                </article>
+
+                <!-- =========================
+                     LEVEL 4 SECTIONS (Collateral)
+                ========================== -->
+                <article class="lm-admin-card">
+                    <header class="lm-admin-card__header">
+                        <div class="lm-admin-card__pill lm-admin-card__pill--level4"></div>
+                        <div class="lm-admin-card__header-main">
+                            <h2 class="lm-admin-card__title">Level 4 Sections (Collateral)</h2>
+                            <p class="lm-admin-card__subtitle">Pledge → Collateral → Owners/Groups/Valuations deep hierarchy.</p>
+                        </div>
+                        <div class="lm-admin-card__header-actions">
+                            <lightning-button
+                                variant="neutral"
+                                label="Add Level 4"
+                                data-level="level4"
+                                onclick={handleAddLevelRow}
+                            ></lightning-button>
+                        </div>
+                    </header>
+
+                    <div class="lm-admin-card__body lm-admin-card__body--stacked">
+                        <template lwc:if={noLevel4}>
+                            <p class="lm-admin__empty">No Level 4 (Collateral) sections configured yet.</p>
+                        </template>
+
+                        <template lwc:if={hasLevel4}>
+                            <template for:each={config.level4} for:item="row" for:index="idx">
+                                <section key={row.id} class="lm-admin-subcard">
+                                    <div class="lm-admin-subcard__header">
+                                        <div class="lm-admin-subcard__title">
+                                            <span class="lm-admin-subcard__badge">#{row.displayIndex}</span>
+                                            <span>{row.label}</span>
+                                        </div>
+                                    </div>
+
+                                    <!-- Section Settings -->
+                                    <div class="lm-admin-subcard__section">
+                                        <h4 class="lm-admin-subcard__section-title">Section Settings</h4>
+                                        <p class="lm-admin-subcard__section-desc">Basic configuration for this Level 4 section including its display label and optional instructional text.</p>
+                                        <div class="lm-admin-form-grid lm-admin-form-grid--2">
+                                            <div class="lm-admin-field">
+                                                <label class="lm-admin-field__label">Section Label</label>
+                                                <lightning-input
+                                                    type="text"
+                                                    value={row.label}
+                                                    data-level="level4"
+                                                    data-index={idx}
+                                                    data-field="label"
+                                                    onchange={handleLevelChange}
+                                                ></lightning-input>
+                                            </div>
+                                            <div class="lm-admin-field">
+                                                <label class="lm-admin-field__label">Instructional Text</label>
+                                                <lightning-textarea
+                                                    value={row.instructionalText}
+                                                    data-level="level4"
+                                                    data-index={idx}
+                                                    data-field="instructionalText"
+                                                    onchange={handleLevelChange}
+                                                ></lightning-textarea>
+                                            </div>
+                                            <div class="lm-admin-field">
+                                                <lightning-input
+                                                    type="checkbox"
+                                                    label="Enable Baseline Capture"
+                                                    checked={row.enableBaselineCapture}
+                                                    data-level="level4"
+                                                    data-index={idx}
+                                                    data-field="enableBaselineCapture"
+                                                    onchange={handleCheckboxChange}
+                                                ></lightning-input>
+                                                <p class="lm-admin-field__help">When enabled, captures field values at renewal creation to detect changes on shared collateral records.</p>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <!-- Pledge Configuration -->
+                                    <div class="lm-admin-subcard__section">
+                                        <h4 class="lm-admin-subcard__section-title">Pledge (Junction Object)</h4>
+                                        <p class="lm-admin-subcard__section-desc">The Pledge object links Loans to Collateral. Configure the object API name and lookup fields that define the relationship.</p>
+                                        <div class="lm-admin-form-grid lm-admin-form-grid--3">
+                                            <div class="lm-admin-field">
+                                                <label class="lm-admin-field__label">Pledge Object</label>
+                                                <lightning-input
+                                                    type="text"
+                                                    value={row.pledgeObjectApiName}
+                                                    data-level="level4"
+                                                    data-index={idx}
+                                                    data-field="pledgeObjectApiName"
+                                                    onchange={handleLevelChange}
+                                                    placeholder="e.g. LLC_BI__Legal_Entities__c"
+                                                ></lightning-input>
+                                            </div>
+                                            <div class="lm-admin-field">
+                                                <label class="lm-admin-field__label">Lookup to Loan</label>
+                                                <lightning-input
+                                                    type="text"
+                                                    value={row.pledgeLookupToLoan}
+                                                    data-level="level4"
+                                                    data-index={idx}
+                                                    data-field="pledgeLookupToLoan"
+                                                    onchange={handleLevelChange}
+                                                    placeholder="e.g. LLC_BI__Loan__c"
+                                                ></lightning-input>
+                                            </div>
+                                            <div class="lm-admin-field">
+                                                <label class="lm-admin-field__label">Lookup to Collateral</label>
+                                                <lightning-input
+                                                    type="text"
+                                                    value={row.pledgeLookupToCollateral}
+                                                    data-level="level4"
+                                                    data-index={idx}
+                                                    data-field="pledgeLookupToCollateral"
+                                                    onchange={handleLevelChange}
+                                                    placeholder="e.g. LLC_BI__Collateral__c"
+                                                ></lightning-input>
+                                            </div>
+                                        </div>
+                                        <div class="lm-admin-field__actions-row" style="margin-top: 12px;">
+                                            <lightning-button
+                                                variant="neutral"
+                                                label="Select Pledge Fields"
+                                                icon-name="utility:settings"
+                                                data-level="level4"
+                                                data-index={idx}
+                                                data-side="pledge"
+                                                onclick={handleOpenFieldPicker}
+                                            ></lightning-button>
+                                        </div>
+                                    </div>
+
+                                    <!-- Collateral Configuration -->
+                                    <div class="lm-admin-subcard__section">
+                                        <h4 class="lm-admin-subcard__section-title">Collateral (Main Object)</h4>
+                                        <p class="lm-admin-subcard__section-desc">The main Collateral object containing asset details. Child records (Owners, Groups, Valuations) are linked to this object.</p>
+                                        <div class="lm-admin-form-grid lm-admin-form-grid--2">
+                                            <div class="lm-admin-field">
+                                                <label class="lm-admin-field__label">Collateral Object</label>
+                                                <lightning-input
+                                                    type="text"
+                                                    value={row.collateralObjectApiName}
+                                                    data-level="level4"
+                                                    data-index={idx}
+                                                    data-field="collateralObjectApiName"
+                                                    onchange={handleLevelChange}
+                                                    placeholder="e.g. LLC_BI__Collateral__c"
+                                                ></lightning-input>
+                                            </div>
+                                        </div>
+                                        <div class="lm-admin-field__actions-row" style="margin-top: 12px;">
+                                            <lightning-button
+                                                variant="neutral"
+                                                label="Select Collateral Fields"
+                                                icon-name="utility:settings"
+                                                data-level="level4"
+                                                data-index={idx}
+                                                data-side="collateral"
+                                                onclick={handleOpenFieldPicker}
+                                            ></lightning-button>
+                                        </div>
+                                    </div>
+
+                                    <!-- Owners Sub-Config -->
+                                    <div class="lm-admin-subcard__section">
+                                        <h4 class="lm-admin-subcard__section-title">Owners (Account Collateral)</h4>
+                                        <p class="lm-admin-subcard__section-desc">Account-based ownership records linked to the Collateral. Displays who owns or has interest in the collateral asset.</p>
+                                        <div class="lm-admin-form-grid lm-admin-form-grid--3">
+                                            <div class="lm-admin-field">
+                                                <label class="lm-admin-field__label">Label</label>
+                                                <lightning-input
+                                                    type="text"
+                                                    value={row.owners.label}
+                                                    data-index={idx}
+                                                    data-subconfig="owners"
+                                                    data-field="label"
+                                                    onchange={handleLevel4SubConfigChange}
+                                                    placeholder="e.g. Owners"
+                                                ></lightning-input>
+                                            </div>
+                                            <div class="lm-admin-field">
+                                                <label class="lm-admin-field__label">Object API Name</label>
+                                                <lightning-input
+                                                    type="text"
+                                                    value={row.owners.objectApiName}
+                                                    data-index={idx}
+                                                    data-subconfig="owners"
+                                                    data-field="objectApiName"
+                                                    onchange={handleLevel4SubConfigChange}
+                                                    placeholder="e.g. LLC_BI__Account_Collateral__c"
+                                                ></lightning-input>
+                                            </div>
+                                            <div class="lm-admin-field">
+                                                <label class="lm-admin-field__label">Lookup to Collateral</label>
+                                                <lightning-input
+                                                    type="text"
+                                                    value={row.owners.lookupToCollateral}
+                                                    data-index={idx}
+                                                    data-subconfig="owners"
+                                                    data-field="lookupToCollateral"
+                                                    onchange={handleLevel4SubConfigChange}
+                                                    placeholder="e.g. LLC_BI__Collateral__c"
+                                                ></lightning-input>
+                                            </div>
+                                        </div>
+                                        <div class="lm-admin-field__actions-row" style="margin-top: 12px;">
+                                            <lightning-button
+                                                variant="neutral"
+                                                label="Select Owner Fields"
+                                                icon-name="utility:settings"
+                                                data-level="level4"
+                                                data-index={idx}
+                                                data-side="owners"
+                                                onclick={handleOpenFieldPicker}
+                                            ></lightning-button>
+                                        </div>
+                                    </div>
+
+                                    <!-- Groups Sub-Config -->
+                                    <div class="lm-admin-subcard__section">
+                                        <h4 class="lm-admin-subcard__section-title">Groups (Collateral Groups with Nested Assets)</h4>
+                                        <p class="lm-admin-subcard__section-desc">Collateral groups that can contain nested child assets. Groups are linked to Collateral, and each group can have multiple assets underneath.</p>
+                                        <div class="lm-admin-form-grid lm-admin-form-grid--3">
+                                            <div class="lm-admin-field">
+                                                <label class="lm-admin-field__label">Label</label>
+                                                <lightning-input
+                                                    type="text"
+                                                    value={row.groups.label}
+                                                    data-index={idx}
+                                                    data-subconfig="groups"
+                                                    data-field="label"
+                                                    onchange={handleLevel4SubConfigChange}
+                                                    placeholder="e.g. Collateral Groups"
+                                                ></lightning-input>
+                                            </div>
+                                            <div class="lm-admin-field">
+                                                <label class="lm-admin-field__label">Group Object API Name</label>
+                                                <lightning-input
+                                                    type="text"
+                                                    value={row.groups.objectApiName}
+                                                    data-index={idx}
+                                                    data-subconfig="groups"
+                                                    data-field="objectApiName"
+                                                    onchange={handleLevel4SubConfigChange}
+                                                    placeholder="e.g. LLC_BI__Collateral_Group__c"
+                                                ></lightning-input>
+                                            </div>
+                                            <div class="lm-admin-field">
+                                                <label class="lm-admin-field__label">Group Lookup to Collateral</label>
+                                                <lightning-input
+                                                    type="text"
+                                                    value={row.groups.lookupToCollateral}
+                                                    data-index={idx}
+                                                    data-subconfig="groups"
+                                                    data-field="lookupToCollateral"
+                                                    onchange={handleLevel4SubConfigChange}
+                                                    placeholder="e.g. LLC_BI__Collateral__c"
+                                                ></lightning-input>
+                                            </div>
+                                            <div class="lm-admin-field">
+                                                <label class="lm-admin-field__label">Nested Asset Object</label>
+                                                <lightning-input
+                                                    type="text"
+                                                    value={row.groups.nestedChildObjectApiName}
+                                                    data-index={idx}
+                                                    data-subconfig="groups"
+                                                    data-field="nestedChildObjectApiName"
+                                                    onchange={handleLevel4SubConfigChange}
+                                                    placeholder="e.g. LLC_BI__Collateral_Group__c"
+                                                ></lightning-input>
+                                            </div>
+                                            <div class="lm-admin-field">
+                                                <label class="lm-admin-field__label">Asset Junction's Lookup to Parent Group</label>
+                                                <lightning-input
+                                                    type="text"
+                                                    value={row.groups.nestedChildLookupField}
+                                                    data-index={idx}
+                                                    data-subconfig="groups"
+                                                    data-field="nestedChildLookupField"
+                                                    onchange={handleLevel4SubConfigChange}
+                                                    placeholder="e.g. LLC_BI__Collateral_Group__c"
+                                                ></lightning-input>
+                                            </div>
+                                            <div class="lm-admin-field">
+                                                <label class="lm-admin-field__label">Asset Junction's Lookup to Asset Collateral</label>
+                                                <lightning-input
+                                                    type="text"
+                                                    value={row.groups.nestedChildCollateralLookup}
+                                                    data-index={idx}
+                                                    data-subconfig="groups"
+                                                    data-field="nestedChildCollateralLookup"
+                                                    onchange={handleLevel4SubConfigChange}
+                                                    placeholder="e.g. LLC_BI__Associated_Collateral__c"
+                                                ></lightning-input>
+                                            </div>
+                                        </div>
+                                        <p class="lm-admin-subcard__section-desc" style="margin-top: 12px;">
+                                            <strong>Data Flow:</strong> Group (LLC_BI__Collateral_Group__c) → Asset Junction (also LLC_BI__Collateral_Group__c with self-lookup) → Asset Collateral (LLC_BI__Collateral__c via LLC_BI__Associated_Collateral__c) → Valuations
+                                        </p>
+                                        <div class="lm-admin-field__actions-row" style="margin-top: 12px;">
+                                            <lightning-button
+                                                variant="neutral"
+                                                label="Select Group Fields"
+                                                icon-name="utility:settings"
+                                                data-level="level4"
+                                                data-index={idx}
+                                                data-side="groups"
+                                                onclick={handleOpenFieldPicker}
+                                            ></lightning-button>
+                                            <lightning-button
+                                                variant="neutral"
+                                                label="Select Asset Junction Fields"
+                                                icon-name="utility:settings"
+                                                data-level="level4"
+                                                data-index={idx}
+                                                data-side="groupsNested"
+                                                onclick={handleOpenFieldPicker}
+                                            ></lightning-button>
+                                            <lightning-button
+                                                variant="neutral"
+                                                label="Select Asset Collateral Fields"
+                                                icon-name="utility:settings"
+                                                data-level="level4"
+                                                data-index={idx}
+                                                data-side="groupsAssetCollateral"
+                                                onclick={handleOpenFieldPicker}
+                                            ></lightning-button>
+                                        </div>
+                                    </div>
+
+                                    <!-- Valuations Sub-Config -->
+                                    <div class="lm-admin-subcard__section">
+                                        <h4 class="lm-admin-subcard__section-title">Valuations (Direct on Collateral)</h4>
+                                        <p class="lm-admin-subcard__section-desc">Valuation records directly linked to the Collateral object. Tracks appraisals, assessments, and value history.</p>
+                                        <div class="lm-admin-form-grid lm-admin-form-grid--3">
+                                            <div class="lm-admin-field">
+                                                <label class="lm-admin-field__label">Label</label>
+                                                <lightning-input
+                                                    type="text"
+                                                    value={row.valuations.label}
+                                                    data-index={idx}
+                                                    data-subconfig="valuations"
+                                                    data-field="label"
+                                                    onchange={handleLevel4SubConfigChange}
+                                                    placeholder="e.g. Valuations"
+                                                ></lightning-input>
+                                            </div>
+                                            <div class="lm-admin-field">
+                                                <label class="lm-admin-field__label">Object API Name</label>
+                                                <lightning-input
+                                                    type="text"
+                                                    value={row.valuations.objectApiName}
+                                                    data-index={idx}
+                                                    data-subconfig="valuations"
+                                                    data-field="objectApiName"
+                                                    onchange={handleLevel4SubConfigChange}
+                                                    placeholder="e.g. LLC_BI__Collateral_Valuation__c"
+                                                ></lightning-input>
+                                            </div>
+                                            <div class="lm-admin-field">
+                                                <label class="lm-admin-field__label">Lookup to Collateral</label>
+                                                <lightning-input
+                                                    type="text"
+                                                    value={row.valuations.lookupToCollateral}
+                                                    data-index={idx}
+                                                    data-subconfig="valuations"
+                                                    data-field="lookupToCollateral"
+                                                    onchange={handleLevel4SubConfigChange}
+                                                    placeholder="e.g. LLC_BI__Collateral__c"
+                                                ></lightning-input>
+                                            </div>
+                                        </div>
+                                        <div class="lm-admin-field__actions-row" style="margin-top: 12px;">
+                                            <lightning-button
+                                                variant="neutral"
+                                                label="Select Valuation Fields"
+                                                icon-name="utility:settings"
+                                                data-level="level4"
+                                                data-index={idx}
+                                                data-side="valuations"
+                                                onclick={handleOpenFieldPicker}
+                                            ></lightning-button>
+                                        </div>
+                                    </div>
+
+                                    <!-- Visibility & Filters -->
+                                    <div class="lm-admin-subcard__section">
+                                        <h4 class="lm-admin-subcard__section-title">Visibility &amp; Filters</h4>
+                                        <p class="lm-admin-subcard__section-desc">Control when this section is displayed and which records are included. Section visibility applies to the entire section, while record filter limits which collateral records appear.</p>
+                                        <div class="lm-admin-field__actions-row" style="margin-top: 12px;">
+                                            <lightning-button
+                                                variant="neutral"
+                                                label="Section Visibility Rules"
+                                                icon-name="utility:visibility"
+                                                data-level="level4"
+                                                data-index={idx}
+                                                data-filter-type="sectionVisibility"
+                                                onclick={handleOpenConditionModal}
+                                            ></lightning-button>
+                                            <lightning-button
+                                                variant="neutral"
+                                                label="Record Filter Rules"
+                                                icon-name="utility:filterList"
+                                                data-level="level4"
+                                                data-index={idx}
+                                                data-filter-type="recordFilter"
+                                                onclick={handleOpenConditionModal}
+                                            ></lightning-button>
+                                        </div>
+                                    </div>
+
+                                    <div class="lm-admin-subcard__footer">
+                                        <span class="lm-admin-subcard__footer-label">Section order</span>
+                                        <div class="lm-admin-subcard__footer-actions">
+                                            <lightning-button-icon
+                                                icon-name="utility:arrowup"
+                                                alternative-text="Move up"
+                                                data-level="level4"
+                                                data-index={idx}
+                                                onclick={handleMoveLevelRowUp}
+                                            ></lightning-button-icon>
+                                            <lightning-button-icon
+                                                icon-name="utility:arrowdown"
+                                                alternative-text="Move down"
+                                                data-level="level4"
+                                                data-index={idx}
+                                                onclick={handleMoveLevelRowDown}
+                                            ></lightning-button-icon>
+                                            <lightning-button-icon
+                                                icon-name="utility:delete"
+                                                alternative-text="Delete"
+                                                data-level="level4"
+                                                data-index={idx}
+                                                onclick={handleRemoveLevelRow}
+                                                class="lm-admin-subcard__delete"
+                                            ></lightning-button-icon>
+                                        </div>
+                                    </div>
+                                </section>
+                            </template>
+                        </template>
+                    </div>
+                </article>
+
+                <!-- =========================
+                     CHILD LOANS (Limits/Sub-Limits)
+                ========================== -->
+                <article class="lm-admin-card">
+                    <header class="lm-admin-card__header">
+                        <div class="lm-admin-card__pill lm-admin-card__pill--childloan"></div>
+                        <div class="lm-admin-card__header-main">
+                            <h2 class="lm-admin-card__title">Child Loans (Limits/Sub-Limits)</h2>
+                            <p class="lm-admin-card__subtitle">Configure how child loans (Limits, Sub-Limits) are nested under main loans.</p>
+                        </div>
+                        <div class="lm-admin-card__header-actions">
+                            <lightning-button
+                                variant="neutral"
+                                label="Add Child Loan Type"
+                                onclick={handleAddChildLoan}
+                            ></lightning-button>
+                        </div>
+                    </header>
+
+                    <div class="lm-admin-card__body lm-admin-card__body--stacked">
+                        <template lwc:if={noChildLoans}>
+                            <p class="lm-admin__empty">No Child Loan types configured yet. Add one to show Limits or Sub-Limits nested under main loans.</p>
+                        </template>
+
+                        <template lwc:if={hasChildLoans}>
+                            <template for:each={childLoansWithFlags} for:item="cl" for:index="clIdx">
+                                <section key={cl.id} class="lm-admin-subcard">
+                                    <div class="lm-admin-subcard__header">
+                                        <div class="lm-admin-subcard__title">
+                                            <span class="lm-admin-subcard__badge">#{cl.displayIndex}</span>
+                                            <span>{cl.label}</span>
+                                            <span class="lm-admin-subcard__type-tag">{cl.childType}</span>
+                                        </div>
+                                    </div>
+
+                                    <div class="lm-admin-form-grid lm-admin-form-grid--3">
+                                        <div class="lm-admin-field">
+                                            <label class="lm-admin-field__label">Section Label</label>
+                                            <lightning-input
+                                                type="text"
+                                                value={cl.label}
+                                                data-index={clIdx}
+                                                data-field="label"
+                                                onchange={handleChildLoanChange}
+                                            ></lightning-input>
+                                        </div>
+
+                                        <div class="lm-admin-field">
+                                            <label class="lm-admin-field__label">Child Loan Type</label>
+                                            <lightning-combobox
+                                                value={cl.childType}
+                                                options={childLoanTypeOptions}
+                                                data-index={clIdx}
+                                                data-field="childType"
+                                                onchange={handleChildLoanChange}
+                                            ></lightning-combobox>
+                                        </div>
+
+                                        <div class="lm-admin-field">
+                                            <label class="lm-admin-field__label">Identifier Field (e.g. LLC_BI__Is_Limit__c)</label>
+                                            <lightning-input
+                                                type="text"
+                                                value={cl.identifierField}
+                                                data-index={clIdx}
+                                                data-field="identifierField"
+                                                onchange={handleChildLoanChange}
+                                            ></lightning-input>
+                                        </div>
+
+                                        <div class="lm-admin-field">
+                                            <label class="lm-admin-field__label">Parent Lookup Field (e.g. LLC_BI__ParentLoan__c)</label>
+                                            <lightning-input
+                                                type="text"
+                                                value={cl.parentLookupField}
+                                                data-index={clIdx}
+                                                data-field="parentLookupField"
+                                                onchange={handleChildLoanChange}
+                                            ></lightning-input>
+                                        </div>
+
+                                        <div class="lm-admin-field lm-admin-field--full">
+                                            <label class="lm-admin-field__label">Instructional Text (optional)</label>
+                                            <lightning-textarea
+                                                value={cl.instructionalText}
+                                                data-index={clIdx}
+                                                data-field="instructionalText"
+                                                onchange={handleChildLoanChange}
+                                                placeholder="Help text for child loans section"
+                                            ></lightning-textarea>
+                                        </div>
+
+                                        <div class="lm-admin-field lm-admin-field--full">
+                                            <div class="lm-admin-field__actions-row">
+                                                <lightning-button
+                                                    variant="neutral"
+                                                    label="Configure fields"
+                                                    data-level="childLoan"
+                                                    data-index={clIdx}
+                                                    onclick={handleOpenFieldPicker}
+                                                ></lightning-button>
+                                                <lightning-button
+                                                    variant="neutral"
+                                                    label="Section visibility"
+                                                    data-level="childLoan"
+                                                    data-index={clIdx}
+                                                    data-filter-type="sectionVisibility"
+                                                    onclick={handleOpenConditionModal}
+                                                ></lightning-button>
+                                                <lightning-button
+                                                    variant="neutral"
+                                                    label="Record filter"
+                                                    data-level="childLoan"
+                                                    data-index={clIdx}
+                                                    data-filter-type="recordFilter"
+                                                    onclick={handleOpenConditionModal}
+                                                ></lightning-button>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <!-- Child Loan Level 1 Sections (e.g., Borrowing Structure) -->
+                                    <div class="lm-admin-nested-section">
+                                        <div class="lm-admin-nested-section__header">
+                                            <h4 class="lm-admin-nested-section__title">Level 1 Sections (for this child loan)</h4>
+                                            <lightning-button
+                                                variant="neutral"
+                                                label="Add Level 1"
+                                                data-clindex={clIdx}
+                                                onclick={handleAddChildLoanLevel1}
+                                            ></lightning-button>
+                                        </div>
+
+                                        <template lwc:if={cl.hasLevel1}>
+                                            <template for:each={cl.level1} for:item="l1" for:index="l1Idx">
+                                                <div key={l1.id} class="lm-admin-nested-card">
+                                                    <div class="lm-admin-form-grid lm-admin-form-grid--3">
+                                                        <div class="lm-admin-field">
+                                                            <label class="lm-admin-field__label">Section Label</label>
+                                                            <lightning-input
+                                                                type="text"
+                                                                value={l1.label}
+                                                                data-clindex={clIdx}
+                                                                data-l1index={l1Idx}
+                                                                data-field="label"
+                                                                onchange={handleChildLoanLevel1Change}
+                                                            ></lightning-input>
+                                                        </div>
+                                                        <div class="lm-admin-field">
+                                                            <label class="lm-admin-field__label">Object API Name</label>
+                                                            <lightning-input
+                                                                type="text"
+                                                                value={l1.objectApiName}
+                                                                data-clindex={clIdx}
+                                                                data-l1index={l1Idx}
+                                                                data-field="objectApiName"
+                                                                onchange={handleChildLoanLevel1Change}
+                                                            ></lightning-input>
+                                                        </div>
+                                                        <div class="lm-admin-field">
+                                                            <label class="lm-admin-field__label">Lookup to Loan</label>
+                                                            <lightning-input
+                                                                type="text"
+                                                                value={l1.lookupToLoan}
+                                                                data-clindex={clIdx}
+                                                                data-l1index={l1Idx}
+                                                                data-field="lookupToLoan"
+                                                                onchange={handleChildLoanLevel1Change}
+                                                            ></lightning-input>
+                                                        </div>
+                                                        <div class="lm-admin-field">
+                                                            <label class="lm-admin-field__label">Comparison Key Field</label>
+                                                            <lightning-input
+                                                                type="text"
+                                                                value={l1.comparisonKeyField}
+                                                                data-clindex={clIdx}
+                                                                data-l1index={l1Idx}
+                                                                data-field="comparisonKeyField"
+                                                                onchange={handleChildLoanLevel1Change}
+                                                                placeholder="e.g. LLC_BI__Account__c"
+                                                            ></lightning-input>
+                                                        </div>
+                                                        <div class="lm-admin-field lm-admin-field--full">
+                                                            <div class="lm-admin-field__actions-row">
+                                                                <lightning-button
+                                                                    variant="neutral"
+                                                                    label="Configure fields"
+                                                                    data-level="childLoanLevel1"
+                                                                    data-clindex={clIdx}
+                                                                    data-l1index={l1Idx}
+                                                                    onclick={handleOpenFieldPicker}
+                                                                ></lightning-button>
+                                                                <lightning-button-icon
+                                                                    icon-name="utility:delete"
+                                                                    alternative-text="Delete"
+                                                                    data-clindex={clIdx}
+                                                                    data-l1index={l1Idx}
+                                                                    onclick={handleRemoveChildLoanLevel1}
+                                                                    class="lm-admin-subcard__delete"
+                                                                ></lightning-button-icon>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </template>
+                                        </template>
+                                    </div>
+
+                                    <div class="lm-admin-subcard__footer">
+                                        <span class="lm-admin-subcard__footer-label">Order</span>
+                                        <div class="lm-admin-subcard__footer-actions">
+                                            <lightning-button-icon
+                                                icon-name="utility:arrowup"
+                                                alternative-text="Move up"
+                                                onclick={handleMoveChildLoanUp}
+                                                data-index={clIdx}
+                                            ></lightning-button-icon>
+                                            <lightning-button-icon
+                                                icon-name="utility:arrowdown"
+                                                alternative-text="Move down"
+                                                onclick={handleMoveChildLoanDown}
+                                                data-index={clIdx}
+                                            ></lightning-button-icon>
+                                            <lightning-button-icon
+                                                icon-name="utility:delete"
+                                                alternative-text="Delete"
+                                                onclick={handleRemoveChildLoan}
+                                                data-index={clIdx}
+                                                class="lm-admin-subcard__delete"
+                                            ></lightning-button-icon>
+                                        </div>
+                                    </div>
+                                </section>
+                            </template>
+                        </template>
+                    </div>
+                </article>
+            </div>
+        </template>
+        </template>
+
+        <!-- AI SETUP TAB CONTENT -->
+        <template lwc:if={showAITab}>
+            <div class="lm-admin__inner">
+                <!-- AI Prompt Templates will be loaded here -->
+                <c-loan-momentum-a-i-prompts></c-loan-momentum-a-i-prompts>
+            </div>
+        </template>
+
+        <!-- =========================
+             FIELD PICKER MODAL (Fast & Clean)
+        ========================== -->
+        <template lwc:if={isFieldPickerOpen}>
+            <section class="lm-modal" role="dialog" aria-modal="true">
+                <div class="lm-modal__backdrop" onclick={handleCloseFieldPicker}></div>
+                <div class="lm-modal__container lm-modal__container--lg">
+                    <header class="lm-modal__header">
+                        <h2 class="lm-modal__title">{fieldPickerTitle}</h2>
+                        <button type="button" class="lm-modal__close" onclick={handleCloseFieldPicker}>
+                            <lightning-icon icon-name="utility:close" size="small"></lightning-icon>
+                        </button>
+                    </header>
+
+                    <div class="lm-modal__body lm-modal__body--split">
+                        <!-- LEFT PANEL: Available Fields -->
+                        <div class="lm-modal__panel lm-modal__panel--fields">
+                            <div class="lm-search-box">
+                                <svg class="lm-search-box__icon" viewBox="0 0 20 20" fill="currentColor">
+                                    <path fill-rule="evenodd" d="M8 4a4 4 0 100 8 4 4 0 000-8zM2 8a6 6 0 1110.89 3.476l4.817 4.817a1 1 0 01-1.414 1.414l-4.816-4.816A6 6 0 012 8z" clip-rule="evenodd"/>
+                                </svg>
+                                <input 
+                                    type="text" 
+                                    class="lm-search-box__input"
+                                    placeholder="Search fields..."
+                                    value={fieldPickerSearchTerm}
+                                    oninput={handleFieldSearchInput}
+                                />
+                            </div>
+
+                            <div class="lm-modal__panel-scroll">
+                                <!-- Loading State -->
+                                <template lwc:if={fieldPickerIsLoading}>
+                                    <div class="lm-skeleton-list">
+                                        <div class="lm-skeleton-item"></div>
+                                        <div class="lm-skeleton-item"></div>
+                                        <div class="lm-skeleton-item"></div>
+                                    </div>
+                                </template>
+
+                                <template lwc:else>
+                                    <!-- DIRECT FIELDS -->
+                                    <template lwc:if={hasFieldPickerFields}>
+                                        <div class="lm-field-section">
+                                            <div class="lm-field-section__header">
+                                                <span class="lm-field-section__title">Fields</span>
+                                                <span class="lm-field-section__count">{filteredFields.length}</span>
+                                            </div>
+                                            <div class="lm-field-section__list">
+                                                <template for:each={filteredFields} for:item="f">
+                                                    <button
+                                                        key={f.apiName}
+                                                        type="button"
+                                                        class="lm-field-row"
+                                                        data-field={f.apiName}
+                                                        data-label={f.label}
+                                                        onclick={handleAddFieldFromPicker}
+                                                    >
+                                                        <span class="lm-field-row__label">{f.label}</span>
+                                                        <span class="lm-field-row__api">{f.apiName}</span>
+                                                    </button>
+                                                </template>
+                                            </div>
+                                        </div>
+                                    </template>
+
+                                    <!-- LOOKUP RELATIONSHIPS -->
+                                    <template lwc:if={hasFieldPickerLookups}>
+                                        <div class="lm-field-section lm-field-section--border">
+                                            <div class="lm-field-section__header">
+                                                <span class="lm-field-section__title">Related Objects</span>
+                                                <span class="lm-field-section__count">{filteredLookups.length}</span>
+                                            </div>
+                                            <div class="lm-field-section__list">
+                                                <template for:each={filteredLookups} for:item="lookup">
+                                                    <div key={lookup.key} class="lm-lookup">
+                                                        <button 
+                                                            type="button" 
+                                                            class="lm-lookup__header"
+                                                            data-key={lookup.key}
+                                                            onclick={handleExpandLookup}
+                                                        >
+                                                            <template lwc:if={lookup.expanded}>
+                                                                <lightning-icon icon-name="utility:chevrondown" size="xx-small"></lightning-icon>
+                                                            </template>
+                                                            <template lwc:else>
+                                                                <lightning-icon icon-name="utility:chevronright" size="xx-small"></lightning-icon>
+                                                            </template>
+                                                            <span class="lm-lookup__label">{lookup.label}</span>
+                                                            <span class="lm-lookup__object">{lookup.relatedObject}</span>
+                                                        </button>
+
+                                                        <template lwc:if={lookup.expanded}>
+                                                            <div class="lm-lookup__body">
+                                                                <template lwc:if={lookup.isLoading}>
+                                                                    <div class="lm-skeleton-list lm-skeleton-list--sm">
+                                                                        <div class="lm-skeleton-item lm-skeleton-item--sm"></div>
+                                                                        <div class="lm-skeleton-item lm-skeleton-item--sm"></div>
+                                                                    </div>
+                                                                </template>
+                                                                <template lwc:else>
+                                                                    <template for:each={lookup.fields} for:item="f">
+                                                                        <button
+                                                                            key={f.apiName}
+                                                                            type="button"
+                                                                            class="lm-field-row lm-field-row--nested"
+                                                                            data-lookup={lookup.key}
+                                                                            data-field={f.apiName}
+                                                                            data-label={f.label}
+                                                                            onclick={handleAddLookupField}
+                                                                        >
+                                                                            <span class="lm-field-row__label">{f.label}</span>
+                                                                            <span class="lm-field-row__api">{f.apiName}</span>
+                                                                        </button>
+                                                                    </template>
+                                                                </template>
+                                                            </div>
+                                                        </template>
+                                                    </div>
+                                                </template>
+                                            </div>
+                                        </div>
+                                    </template>
+                                </template>
+                            </div>
+                        </div>
+
+                        <!-- RIGHT PANEL: Selected Fields -->
+                        <div class="lm-modal__panel lm-modal__panel--selected">
+                            <div class="lm-modal__panel-header">
+                                <h3 class="lm-modal__panel-title">Selected</h3>
+                                <span class="lm-modal__panel-badge">{fieldPickerSelectedFields.length}</span>
+                            </div>
+
+                            <div class="lm-modal__panel-scroll">
+                                <template lwc:if={noSelectedFields}>
+                                    <div class="lm-empty-state">
+                                        <lightning-icon icon-name="utility:add" size="small"></lightning-icon>
+                                        <p>Click fields to add them</p>
+                                    </div>
+                                </template>
+
+                                <template lwc:else>
+                                    <div class="lm-selected-list">
+                                        <template for:each={fieldPickerSelectedFields} for:item="f" for:index="idx">
+                                            <div key={f.apiName} class="lm-selected-item">
+                                                <span class="lm-selected-item__num">{f.order}</span>
+                                                <div class="lm-selected-item__info">
+                                                    <span class="lm-selected-item__label">{f.effectiveLabel}</span>
+                                                    <span class="lm-selected-item__api">{f.apiName}</span>
+                                                </div>
+                                                <div class="lm-selected-item__actions">
+                                                    <lightning-button-icon
+                                                        icon-name="utility:settings"
+                                                        alternative-text="Settings"
+                                                        variant="bare"
+                                                        size="small"
+                                                        data-index={idx}
+                                                        onclick={handleOpenFieldDetail}
+                                                    ></lightning-button-icon>
+                                                    <lightning-button-icon
+                                                        icon-name="utility:arrowup"
+                                                        alternative-text="Move up"
+                                                        variant="bare"
+                                                        size="small"
+                                                        data-index={idx}
+                                                        onclick={handleFieldPickerMoveUp}
+                                                    ></lightning-button-icon>
+                                                    <lightning-button-icon
+                                                        icon-name="utility:arrowdown"
+                                                        alternative-text="Move down"
+                                                        variant="bare"
+                                                        size="small"
+                                                        data-index={idx}
+                                                        onclick={handleFieldPickerMoveDown}
+                                                    ></lightning-button-icon>
+                                                    <lightning-button-icon
+                                                        icon-name="utility:close"
+                                                        alternative-text="Remove"
+                                                        variant="bare"
+                                                        size="small"
+                                                        data-index={idx}
+                                                        onclick={handleFieldPickerRemove}
+                                                    ></lightning-button-icon>
+                                                </div>
+                                            </div>
+                                        </template>
+                                    </div>
+                                </template>
+                            </div>
+                        </div>
+                    </div>
+
+                    <footer class="lm-modal__footer">
+                        <lightning-button variant="neutral" label="Cancel" onclick={handleCloseFieldPicker}></lightning-button>
+                        <lightning-button variant="brand" label="Apply" onclick={handleApplyFieldPicker}></lightning-button>
+                    </footer>
+                </div>
+            </section>
+        </template>
+
+        <!-- =========================
+             FIELD DISPLAY SETTINGS MODAL
+        ========================== -->
+        <template lwc:if={isFieldDetailOpen}>
+            <section class="lm-modal" role="dialog" aria-modal="true">
+                <div class="lm-modal__backdrop" onclick={handleCloseFieldDetail}></div>
+                <div class="lm-modal__container lm-modal__container--sm">
+                    <header class="lm-modal__header">
+                        <h2 class="lm-modal__title">{fieldDetailTitle}</h2>
+                        <button type="button" class="lm-modal__close" onclick={handleCloseFieldDetail}>
+                            <lightning-icon icon-name="utility:close" size="small"></lightning-icon>
+                        </button>
+                    </header>
+
+                    <div class="lm-modal__body lm-modal__body--form">
+                        <div class="lm-form-field">
+                            <label class="lm-form-field__label">Field API Name</label>
+                            <div class="lm-form-field__static">{fieldDetailApiName}</div>
+                        </div>
+                        <div class="lm-form-field">
+                            <label class="lm-form-field__label">Default Label</label>
+                            <div class="lm-form-field__static">{fieldDetailDefaultLabel}</div>
+                        </div>
+                        <div class="lm-form-field">
+                            <label class="lm-form-field__label">Custom Label (optional)</label>
+                            <lightning-input
+                                type="text"
+                                value={fieldDetailLabel}
+                                onchange={handleFieldDetailLabelChange}
+                                placeholder="Override the default label"
+                            ></lightning-input>
+                        </div>
+                        <div class="lm-form-field">
+                            <label class="lm-form-field__label">Help Text (optional)</label>
+                            <lightning-textarea
+                                value={fieldDetailHelpText}
+                                onchange={handleFieldDetailHelpChange}
+                                placeholder="Tooltip shown in the UI"
+                            ></lightning-textarea>
+                        </div>
+                    </div>
+
+                    <footer class="lm-modal__footer">
+                        <lightning-button variant="neutral" label="Cancel" onclick={handleCloseFieldDetail}></lightning-button>
+                        <lightning-button variant="brand" label="Save" onclick={handleApplyFieldDetail}></lightning-button>
+                    </footer>
+                </div>
+            </section>
+        </template>
+
+        <!-- =========================
+             CONDITION MODAL (Unified Design)
+        ========================== -->
+        <template lwc:if={isConditionModalOpen}>
+            <section class="lm-modal" role="dialog" aria-modal="true">
+                <div class="lm-modal__backdrop" onclick={handleCloseConditionModal}></div>
+                <div class="lm-modal__container lm-modal__container--xl">
+                    <header class="lm-modal__header">
+                        <h2 class="lm-modal__title">{conditionModalTitle}</h2>
+                        <button type="button" class="lm-modal__close" onclick={handleCloseConditionModal}>
+                            <lightning-icon icon-name="utility:close" size="small"></lightning-icon>
+                        </button>
+                    </header>
+
+                    <!-- Tabs (if record filter available) -->
+                    <template lwc:if={conditionModalHasRecordFilter}>
+                        <div class="lm-modal__tabs">
+                            <button 
+                                type="button" 
+                                class={sectionVisibilityTabClass}
+                                data-mode="sectionVisibility"
+                                onclick={handleConditionModeChange}
+                            >
+                                Section Visibility
+                            </button>
+                            <button 
+                                type="button" 
+                                class={recordFilterTabClass}
+                                data-mode="recordFilter"
+                                onclick={handleConditionModeChange}
+                            >
+                                Record Filter
+                            </button>
+                        </div>
+                    </template>
+
+                    <div class="lm-modal__body lm-modal__body--split">
+                        <!-- LEFT PANEL: Field Browser -->
+                        <div class="lm-modal__panel lm-modal__panel--fields">
+                            <div class="lm-search-box">
+                                <svg class="lm-search-box__icon" viewBox="0 0 20 20" fill="currentColor">
+                                    <path fill-rule="evenodd" d="M8 4a4 4 0 100 8 4 4 0 000-8zM2 8a6 6 0 1110.89 3.476l4.817 4.817a1 1 0 01-1.414 1.414l-4.816-4.816A6 6 0 012 8z" clip-rule="evenodd"/>
+                                </svg>
+                                <input 
+                                    type="text" 
+                                    class="lm-search-box__input"
+                                    placeholder="Search fields..."
+                                    value={conditionFieldSearchTerm}
+                                    oninput={handleConditionFieldSearchInput}
+                                />
+                            </div>
+
+                            <div class="lm-modal__panel-scroll">
+                                <!-- Loading State -->
+                                <template lwc:if={conditionIsLoading}>
+                                    <div class="lm-skeleton-list">
+                                        <div class="lm-skeleton-item"></div>
+                                        <div class="lm-skeleton-item"></div>
+                                        <div class="lm-skeleton-item"></div>
+                                    </div>
+                                </template>
+
+                                <template lwc:else>
+                                    <!-- DIRECT FIELDS -->
+                                    <template lwc:if={hasConditionFields}>
+                                        <div class="lm-field-section">
+                                            <div class="lm-field-section__header">
+                                                <span class="lm-field-section__title">Fields</span>
+                                                <span class="lm-field-section__count">{filteredConditionFields.length}</span>
+                                            </div>
+                                            <div class="lm-field-section__list">
+                                                <template for:each={filteredConditionFields} for:item="f">
+                                                    <button
+                                                        key={f.apiName}
+                                                        type="button"
+                                                        class="lm-field-row"
+                                                        data-api={f.apiName}
+                                                        data-label={f.label}
+                                                        data-datatype={f.dataType}
+                                                        onclick={handleSelectConditionField}
+                                                    >
+                                                        <span class="lm-field-row__label">{f.label}</span>
+                                                        <span class="lm-field-row__api">{f.apiName}</span>
+                                                    </button>
+                                                </template>
+                                            </div>
+                                        </div>
+                                    </template>
+
+                                    <!-- LOOKUP RELATIONSHIPS -->
+                                    <template lwc:if={hasConditionLookups}>
+                                        <div class="lm-field-section lm-field-section--border">
+                                            <div class="lm-field-section__header">
+                                                <span class="lm-field-section__title">Related Objects</span>
+                                                <span class="lm-field-section__count">{filteredConditionLookups.length}</span>
+                                            </div>
+                                            <div class="lm-field-section__list">
+                                                <template for:each={filteredConditionLookups} for:item="lookup">
+                                                    <div key={lookup.key} class="lm-lookup">
+                                                        <button 
+                                                            type="button" 
+                                                            class="lm-lookup__header"
+                                                            data-key={lookup.key}
+                                                            onclick={handleExpandConditionLookup}
+                                                        >
+                                                            <template lwc:if={lookup.expanded}>
+                                                                <lightning-icon icon-name="utility:chevrondown" size="xx-small"></lightning-icon>
+                                                            </template>
+                                                            <template lwc:else>
+                                                                <lightning-icon icon-name="utility:chevronright" size="xx-small"></lightning-icon>
+                                                            </template>
+                                                            <span class="lm-lookup__label">{lookup.label}</span>
+                                                            <span class="lm-lookup__object">{lookup.relatedObject}</span>
+                                                        </button>
+
+                                                        <template lwc:if={lookup.expanded}>
+                                                            <div class="lm-lookup__body">
+                                                                <template lwc:if={lookup.isLoading}>
+                                                                    <div class="lm-skeleton-list lm-skeleton-list--sm">
+                                                                        <div class="lm-skeleton-item lm-skeleton-item--sm"></div>
+                                                                        <div class="lm-skeleton-item lm-skeleton-item--sm"></div>
+                                                                    </div>
+                                                                </template>
+                                                                <template lwc:else>
+                                                                    <template for:each={lookup.fields} for:item="f">
+                                                                        <button
+                                                                            key={f.apiName}
+                                                                            type="button"
+                                                                            class="lm-field-row lm-field-row--nested"
+                                                                            data-lookup={lookup.key}
+                                                                            data-api={f.apiName}
+                                                                            data-label={f.label}
+                                                                            data-datatype={f.dataType}
+                                                                            onclick={handleSelectConditionLookupField}
+                                                                        >
+                                                                            <span class="lm-field-row__label">{f.label}</span>
+                                                                            <span class="lm-field-row__api">{f.apiName}</span>
+                                                                        </button>
+                                                                    </template>
+                                                                </template>
+                                                            </div>
+                                                        </template>
+                                                    </div>
+                                                </template>
+                                            </div>
+                                        </div>
+                                    </template>
+
+                                    <div class="lm-field-hint">Click a field to assign it to the selected filter row</div>
+                                </template>
+                            </div>
+                        </div>
+
+                        <!-- RIGHT PANEL: Condition Builder -->
+                        <div class="lm-modal__panel lm-modal__panel--conditions">
+                            <div class="lm-modal__panel-header">
+                                <h3 class="lm-modal__panel-title">Filter Conditions</h3>
+                                <button type="button" class="lm-btn lm-btn--ghost" onclick={handleAddConditionRow}>
+                                    <span>+ Add Filter</span>
+                                </button>
+                            </div>
+
+                            <div class="lm-modal__panel-scroll">
+                                <template lwc:if={noConditionRows}>
+                                    <div class="lm-empty-state">
+                                        <lightning-icon icon-name="utility:filterList" size="small"></lightning-icon>
+                                        <p>No filters defined yet</p>
+                                    </div>
+                                </template>
+
+                                <template lwc:if={hasConditionRows}>
+                                    <div class="lm-cond-list">
+                                        <template for:each={conditionRows} for:item="row" for:index="idx">
+                                            <div 
+                                                key={row.id} 
+                                                class="lm-cond-row"
+                                                data-index={idx}
+                                                onclick={handleActivateConditionRow}
+                                            >
+                                                <div class="lm-cond-row__num">{row.id}</div>
+                                                <div class="lm-cond-row__field">
+                                                    <template lwc:if={row.fieldLabel}>
+                                                        <span class="lm-cond-row__chip">{row.fieldLabel}</span>
+                                                    </template>
+                                                    <template lwc:else>
+                                                        <span class="lm-cond-row__placeholder">Select field →</span>
+                                                    </template>
+                                                </div>
+                                                <div class="lm-cond-row__operator">
+                                                    <lightning-combobox
+                                                        variant="label-hidden"
+                                                        data-index={idx}
+                                                        value={row.operator}
+                                                        options={conditionOperatorOptions}
+                                                        onchange={handleConditionOperatorChange}
+                                                    ></lightning-combobox>
+                                                </div>
+                                                <div class="lm-cond-row__value">
+                                                    <lightning-input
+                                                        type="text"
+                                                        variant="label-hidden"
+                                                        data-index={idx}
+                                                        value={row.value}
+                                                        onchange={handleConditionValueChange}
+                                                        placeholder="Value"
+                                                    ></lightning-input>
+                                                </div>
+                                                <div class="lm-cond-row__remove">
+                                                    <lightning-button-icon
+                                                        icon-name="utility:close"
+                                                        alternative-text="Remove"
+                                                        variant="bare"
+                                                        size="small"
+                                                        data-index={idx}
+                                                        onclick={handleRemoveConditionRow}
+                                                    ></lightning-button-icon>
+                                                </div>
+                                            </div>
+                                        </template>
+                                    </div>
+                                </template>
+
+                                <!-- Logic Mode -->
+                                <div class="lm-cond-logic">
+                                    <h4 class="lm-cond-logic__title">{conditionLogicLabel}</h4>
+                                    <lightning-radio-group
+                                        type="radio"
+                                        options={conditionLogicOptions}
+                                        value={conditionLogicMode}
+                                        onchange={handleConditionLogicModeChange}
+                                    ></lightning-radio-group>
+
+                                    <template lwc:if={conditionLogicModeIsCustom}>
+                                        <div class="lm-cond-logic__custom">
+                                            <lightning-input
+                                                type="text"
+                                                label="Filter Logic Expression"
+                                                value={conditionLogicExpression}
+                                                onchange={handleConditionLogicExpressionChange}
+                                                placeholder="e.g. (1 OR 2) AND 3"
+                                            ></lightning-input>
+                                        </div>
+                                    </template>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <footer class="lm-modal__footer">
+                        <lightning-button variant="neutral" label="Cancel" onclick={handleCloseConditionModal}></lightning-button>
+                        <lightning-button variant="brand" label="Apply" onclick={handleApplyConditionModal}></lightning-button>
+                    </footer>
+                </div>
+            </section>
+        </template>
+    </section>
+</template>

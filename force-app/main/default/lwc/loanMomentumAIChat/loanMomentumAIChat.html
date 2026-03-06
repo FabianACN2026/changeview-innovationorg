@@ -1,0 +1,153 @@
+<template>
+    <!-- Backdrop -->
+    <div class={backdropClass} onclick={handleClose}></div>
+
+    <!-- Minimized State -->
+    <template lwc:if={isMinimized}>
+        <button class="chat-minimized" onclick={handleExpand}>
+            <div class="chat-minimized__icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="10"/>
+                    <circle cx="12" cy="12" r="6"/>
+                    <circle cx="12" cy="12" r="2"/>
+                    <line x1="12" y1="2" x2="12" y2="4"/>
+                    <line x1="12" y1="20" x2="12" y2="22"/>
+                    <line x1="2" y1="12" x2="4" y2="12"/>
+                    <line x1="20" y1="12" x2="22" y2="12"/>
+                </svg>
+            </div>
+            <span class="chat-minimized__label">AI Assistant</span>
+            <template lwc:if={isTyping}>
+                <span class="chat-minimized__typing">...</span>
+            </template>
+        </button>
+    </template>
+
+    <!-- Chat Modal -->
+    <div class={modalClass}>
+        <!-- Header -->
+        <header class="chat-header">
+            <div class="chat-header__left">
+                <div class="chat-header__icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="10"/>
+                        <circle cx="12" cy="12" r="6"/>
+                        <circle cx="12" cy="12" r="2"/>
+                        <line x1="12" y1="2" x2="12" y2="4"/>
+                        <line x1="12" y1="20" x2="12" y2="22"/>
+                        <line x1="2" y1="12" x2="4" y2="12"/>
+                        <line x1="20" y1="12" x2="22" y2="12"/>
+                    </svg>
+                </div>
+                <span class="chat-header__title">AI Assistant</span>
+            </div>
+            <div class="chat-header__actions">
+                <button class="chat-header__btn" onclick={handleClearChat} title="Clear chat">
+                    <lightning-icon icon-name="utility:refresh" size="xx-small" alternative-text="Clear"></lightning-icon>
+                </button>
+                <button class="chat-header__btn" onclick={handleMinimize} title="Minimize">
+                    <lightning-icon icon-name="utility:dash" size="xx-small" alternative-text="Minimize"></lightning-icon>
+                </button>
+                <button class="chat-header__btn chat-header__btn--close" onclick={handleClose} title="Close">
+                    <lightning-icon icon-name="utility:close" size="xx-small" alternative-text="Close"></lightning-icon>
+                </button>
+            </div>
+        </header>
+
+        <!-- Chat Body -->
+        <div class="chat-body">
+            <!-- Messages Container -->
+            <div class="chat-messages">
+                <template for:each={messages} for:item="message">
+                    <div key={message.id} class="message-wrapper">
+                        <!-- User Message -->
+                        <template lwc:if={message.isUser}>
+                            <div class="message message--user">
+                                <div class="message__bubble">
+                                    <p class="message__text">{message.text}</p>
+                                </div>
+                            </div>
+                        </template>
+
+                        <!-- Assistant Message -->
+                        <template lwc:if={message.isAssistant}>
+                            <div class="message message--assistant">
+                                <div class="message__bubble">
+                                    <lightning-formatted-rich-text class="message__text" value={message.text}></lightning-formatted-rich-text>
+                                </div>
+                            </div>
+                        </template>
+
+                        <!-- System Message -->
+                        <template lwc:if={message.isSystem}>
+                            <div class="message message--system">
+                                <p class="message__text">{message.text}</p>
+                            </div>
+                        </template>
+
+                        <!-- Error Message -->
+                        <template lwc:if={message.isError}>
+                            <div class="message message--error" role="alert" aria-live="assertive">
+                                <div class="message__bubble">
+                                    <p class="message__text">{message.text}</p>
+                                </div>
+                            </div>
+                        </template>
+                    </div>
+                </template>
+
+                <!-- Typing Indicator -->
+                <template lwc:if={isTyping}>
+                    <div class="message message--assistant">
+                        <div class="message__bubble">
+                            <div class="typing-indicator">
+                                <span></span>
+                                <span></span>
+                                <span></span>
+                            </div>
+                        </div>
+                    </div>
+                </template>
+            </div>
+
+            <!-- Suggested Questions -->
+            <template lwc:if={showSuggestions}>
+                <div class="suggestions">
+                    <template for:each={suggestedQuestions} for:item="question">
+                        <button
+                            key={question}
+                            class="suggestion-chip"
+                            data-question={question}
+                            onclick={handleSuggestedQuestion}
+                        >
+                            {question}
+                        </button>
+                    </template>
+                </div>
+            </template>
+        </div>
+
+        <!-- Input Area -->
+        <footer class="chat-footer">
+            <div class="chat-input-wrapper">
+                <input
+                    type="text"
+                    class="chat-input"
+                    placeholder={inputPlaceholder}
+                    value={userInput}
+                    oninput={handleInputChange}
+                    onkeydown={handleKeyDown}
+                    disabled={isLoading}
+                />
+                <button
+                    class="chat-send-btn"
+                    onclick={handleSendMessage}
+                    disabled={sendButtonDisabled}
+                    title="Send"
+                >
+                    <lightning-icon icon-name="utility:send" size="xx-small" alternative-text="Send"></lightning-icon>
+                </button>
+            </div>
+        </footer>
+    </div>
+</template>
